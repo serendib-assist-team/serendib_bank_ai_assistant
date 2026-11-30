@@ -8,7 +8,7 @@ This document records the proposed workstream structure for the Serendib Bank AI
 
 | Slot | Workstream / role | Main responsibilities | GitHub issues |
 |---|---|---|---|
-| 1 | Group Leader – Backend and Integration | Coordinate the project; build/connect the FastAPI backend; manage end-to-end integration, safety checks and demo readiness. | [#12](../issues/12), [#15](../issues/15) |
+| 1 | member01 – Backend and Integration | Coordinate the project; build/connect the FastAPI backend; manage end-to-end integration, safety checks and demo readiness. | [#12](../issues/12), [#15](../issues/15) |
 | 2 | Data Engineer – Document Collection and Processing | Collect public documents from at least two sources and two formats; maintain the source register; extract, clean and chunk content while preserving source, page/section and date metadata. | [#4](../issues/4), [#5](../issues/5) |
 | 3 | Retrieval Engineer – Hybrid Search | Implement BM25 and dense retrieval, vector storage, Reciprocal Rank Fusion, cross-encoder reranking, metadata filtering and retrieval tests. | [#6](../issues/6) |
 | 4 | Knowledge Graph Engineer | Design the RDF ontology, populate and validate the graph, preserve provenance, and implement safe runtime SPARQL query access. | [#7](../issues/7), [#8](../issues/8) |
