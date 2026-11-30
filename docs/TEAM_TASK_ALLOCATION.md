@@ -1,0 +1,38 @@
+# Team Task Allocation
+
+This document records the proposed workstream structure for the Serendib Bank AI Assistant project (Group A).
+
+**Important:** This is a workstream plan, not a final person-to-person assignment. The group currently has six confirmed members, and the lecturer is expected to confirm the seventh member. Member names are intentionally left blank until the group leader confirms the allocation. GitHub issue assignees should remain empty for now; the group leader will communicate task ownership directly to members.
+
+## Workstream allocation
+
+| Slot | Workstream / role | Main responsibilities | GitHub issues |
+|---|---|---|---|
+| 1 | Group Leader – Backend and Integration | Coordinate the project; build/connect the FastAPI backend; manage end-to-end integration, safety checks and demo readiness. | [#12](../issues/12), [#15](../issues/15) |
+| 2 | Data Engineer – Document Collection and Processing | Collect public documents from at least two sources and two formats; maintain the source register; extract, clean and chunk content while preserving source, page/section and date metadata. | [#4](../issues/4), [#5](../issues/5) |
+| 3 | Retrieval Engineer – Hybrid Search | Implement BM25 and dense retrieval, vector storage, Reciprocal Rank Fusion, cross-encoder reranking, metadata filtering and retrieval tests. | [#6](../issues/6) |
+| 4 | Knowledge Graph Engineer | Design the RDF ontology, populate and validate the graph, preserve provenance, and implement safe runtime SPARQL query access. | [#7](../issues/7), [#8](../issues/8) |
+| 5 | RAG Engineer – Grounded Answers | Generate answers only from retrieved evidence and graph facts; implement source citations, unsupported-question handling, follow-up context and tests. | [#9](../issues/9) |
+| 6 | Agent Engineer – LangGraph and Actions | Build the LangGraph tool-selection workflow; integrate document search and KG tools; implement the synthetic complaint action with validation and explicit confirmation before state changes. | [#10](../issues/10), [#11](../issues/11) |
+| 7 | Application and Evaluation Engineer – Pending | Build the Streamlit interface and the evaluation dataset/metrics/baseline comparison. This slot is reserved until the lecturer confirms the seventh member. | [#13](../issues/13), [#14](../issues/14) |
+
+## Shared responsibilities
+
+- **Project charter:** All members contribute requirements, scope, public-source ideas, risks and architecture input. The group leader consolidates the submission. See [Issue #3](../issues/3).
+- **Integration:** The group leader coordinates integration, but every workstream owner must test and fix their own component when it is connected to the system. See [Issue #15](../issues/15).
+- **Evaluation:** The evaluation owner coordinates the framework. Each technical workstream contributes test cases for its own component, including normal, multi-hop, unanswerable, tool-use and follow-up cases. See [Issue #14](../issues/14).
+- **Documentation:** Every member documents their component, setup, decisions, tests and limitations. The group jointly reviews the final technical design and README. See [Issue #16](../issues/16).
+
+## Team working rules
+
+1. Keep GitHub issue assignees empty until the group leader confirms the person-to-workstream allocation.
+2. Each member works on a separate feature branch and submits changes through a pull request to `main`. Do not push directly to `main`.
+3. Each member must make at least three meaningful commits under their own GitHub account, as required by the project brief.
+4. Members must understand the overall system, not only their assigned component, and should be able to explain their own implementation and tests.
+5. Do not close an issue merely because someone reports that it is finished. Close it after reviewing the implementation, tests and merged pull request.
+6. Use only the approved zero-cost/free-tier stack. Never commit API keys, passwords, tokens or real customer data.
+7. The seventh workstream remains pending until the lecturer confirms the additional member. If the seventh member is not confirmed in time, the group leader must redistribute the UI and evaluation work across the confirmed team.
+
+## Issue ownership versus project-wide contribution
+
+The issue links above show the main workstream ownership areas; they do not prevent other members from contributing reviews, test cases, documentation or integration support. Work should be coordinated so that dependencies are completed in time for the project checkpoints.
