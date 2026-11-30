@@ -1,0 +1,144 @@
+# Project Charter — Serendib Bank AI Assistant
+
+> **Status:** Draft for team review  
+> **Group:** A · Case 1  
+> **Module:** HNDDSFTM0605 — Generative AI for Information Access  
+> **Institution:** NIBM  
+> **Lecturer:** Anjana Jayasinghe  
+> **Charter submission deadline:** 8 December 2026  
+>
+> This is our working draft prepared before the lecturer's charter template is released. We will transfer and adjust its content to the official template when it becomes available, and revise it after team and lecturer feedback.
+
+## 1. Project overview, users and problem
+
+Serendib Bank is a fictional licensed commercial bank in the assigned case study. The case describes a bank with approximately 90 branches and a Colombo call centre handling around 4,000 calls per day. Call-centre agents need to answer questions about banking products, fees, eligibility conditions, product comparisons and complaints. Relevant information is spread across lengthy documents, making manual searches slow and increasing the risk of incorrect or outdated answers.
+
+Our group will design, build, test and demonstrate a local AI assistant that helps call-centre agents find evidence-backed information quickly. **Call-centre agents are the primary users** because they need to retrieve and verify information while handling enquiries. Customers and the compliance team are secondary stakeholder groups.
+
+Serendib Bank's own documents are not available for this student prototype. We will therefore use selected public documents from the Central Bank of Sri Lanka (CBSL), Commercial Bank of Ceylon and People's Bank as **reference material only**. Every answer must identify the institution and source document. Information from a real bank must never be represented as an official Serendib Bank policy.
+
+## 2. Objectives and scope
+
+The project aims to:
+
+- collect and process at least 150 pages or 100 documents from at least two public sources and at least two formats (PDF and web pages);
+- implement hybrid retrieval using BM25 and dense vector search, Reciprocal Rank Fusion (RRF), a cross-encoder reranker and metadata filtering;
+- build a knowledge graph with at least 8 classes, 6 relations and 150 triples, including facts extracted from documents by code;
+- generate answers grounded only in retrieved passages and knowledge-graph facts, with source and page/section citations;
+- use a LangGraph agent to select tools for document search, knowledge-graph queries and a simulated complaint-recording action;
+- provide a FastAPI backend and a Streamlit or Gradio localhost interface; and
+- evaluate retrieval, answer quality, faithfulness, agent task success and response time using at least 30 test cases.
+
+**In scope:** public banking information about savings accounts, fixed deposits, credit cards, personal loans, published fees and charges, eligibility/conditions, and complaint-handling procedures; document search; structured graph queries; cited answers; follow-up questions; and a synthetic complaint-recording demonstration.
+
+**Out of scope:** real banking transactions, access to customer accounts or internal bank systems, real complaint submission, confidential or personal customer data, investment or personal financial advice, and production deployment.
+
+If a question requires a calculation from documented values, the system may perform a transparent deterministic calculation only when the required inputs and formula are supported by the sources. It must show the inputs and method. If evidence or required inputs are missing or ambiguous, it must not guess.
+
+## 3. Initial user questions
+
+These are representative questions for design and testing; they are not claimed to be verified call-centre statistics.
+
+1. What savings account types and features are described by each reference institution?
+2. What is the published minimum balance for a selected savings account?
+3. What interest rate is published for a selected fixed deposit, and what is its effective date?
+4. What are the eligibility conditions for a personal loan?
+5. What annual, joining or renewal fees are published for a selected credit card?
+6. What charges apply to a selected banking service, and which document states them?
+7. How do the published fees and conditions of two comparable products differ?
+8. What steps does a published customer complaint-handling procedure require?
+9. Which source document, page or section supports a particular fee or eligibility condition?
+10. Using documented values and a stated formula, what is the difference in cost between two product options?
+
+The assistant must say **“I could not find this in the documents”** when the collection does not support an answer. It must not invent a Serendib Bank product, rate, fee or policy.
+
+## 4. Knowledge-graph competency questions
+
+The knowledge graph should be able to answer at least these five questions:
+
+1. Which institution provides a particular banking product?
+2. What fees or charges are associated with a product, including amount, currency and effective date where documented?
+3. What eligibility criteria and conditions are associated with a product?
+4. How do two products differ in their documented fees, features and conditions?
+5. Which source document and page/section support a particular product fee or condition?
+
+Graph facts must retain provenance so that the assistant can identify their source.
+
+## 5. Proposed data sources and register
+
+The initial source plan is **CBSL + Commercial Bank of Ceylon + People's Bank**. We will select relevant documents rather than collect every publication from these institutions.
+
+| Institution | Official starting point | Planned subject areas | Format candidates |
+|---|---|---|---|
+| Central Bank of Sri Lanka | https://www.cbsl.gov.lk/ | Banking directions, consumer protection and complaint-related guidance | PDF and web pages |
+| Commercial Bank of Ceylon | https://www.combank.lk/ | Savings, fixed deposits, cards, loans, tariffs and key facts | PDF and web pages |
+| People's Bank | https://www.peoplesbank.lk/ | Savings, fixed deposits, cards, loans, tariffs and customer information | PDF and web pages |
+
+These are candidate discovery sources, not a claim that specific documents have already been collected or approved for reuse. Before inclusion, the team will check each document's publication/effective date, licence or website terms, and permitted use. The data source register will record the source ID, institution, document title, exact URL, format, publication/effective date, collection date, licence/permission and page count. We will use public documents only and preserve source identity in every processed chunk.
+
+## 6. Proposed technology and architecture
+
+| Component | Initial choice |
+|---|---|
+| Language | Python |
+| Language model | Groq free tier; Ollama as a local alternative if needed |
+| Embeddings | Sentence Transformers |
+| Keyword retrieval | BM25 using rank_bm25 |
+| Vector index | FAISS |
+| Retrieval fusion and ranking | RRF and a Sentence Transformers cross-encoder |
+| Knowledge graph | RDFLib, Turtle and SPARQL |
+| Agent orchestration | LangGraph |
+| Backend / interface | FastAPI / Streamlit |
+| Synthetic action storage | SQLite |
+| Version control | Git and GitHub |
+
+All choices remain subject to team discussion, compatibility testing and the zero-cost requirement. No paid API or payment card will be used.
+
+**High-level flow:**
+
+```text
+CBSL + Commercial Bank + People's Bank public documents
+                         |
+            Ingestion, extraction, cleaning
+                 chunking + metadata
+                         |
+              +----------+----------+
+              |                     |
+       BM25 + dense search     Knowledge graph
+          RRF + reranker        RDFLib + SPARQL
+              |                     |
+              +----------+----------+
+                         |
+                  LangGraph agent
+       (document search / graph query / complaint tool)
+                         |
+        Grounded answer + citations + refusal handling
+                         |
+               FastAPI + Streamlit UI
+                         |
+          SQLite synthetic complaint record
+             (save only after confirmation)
+```
+
+The agent may search documents and query the graph without changing data. Before the complaint tool writes a synthetic record to SQLite, it must present the proposed action and obtain explicit user confirmation. Tool inputs will be validated, agent steps limited, and execution traces retained. No external bank system will be contacted.
+
+## 7. Checkpoint plan and success measures
+
+| Date | Milestone and evidence |
+|---|---|
+| 8 December 2026 | Submit the project charter on the LMS |
+| 11 December 2026 | Discuss the charter with the lecturer |
+| 18 December 2026 | Checkpoint 1: localhost demo showing ingested documents, hybrid retrieval and an answer with a citation |
+| 8 January 2027 | Checkpoint 2: agent using tools and the knowledge graph, with initial evaluation results |
+| 2 February 2027 | Final group and individual submission |
+| 5 February 2027 | Final presentation and live demonstration |
+
+We will consider the project successful when it meets the lecturer's R1–R9 requirements, runs locally from a clean setup, provides traceable evidence for factual answers, refuses unsupported questions, requires confirmation for the complaint-recording action, and reports reproducible evaluation results. Evaluation will include at least 30 cases (10 normal, 5 multi-hop, 5 unanswerable, 5 tool tasks and 5 follow-ups), Recall@5, MRR, answer correctness, faithfulness (including at least 10 manual checks), agent task success, median and 95th-percentile response time, and a baseline-versus-final comparison.
+
+## 8. Review and change control
+
+This charter is an initial plan, not a fixed specification. Team members may propose changes to the questions, source selection, scope, technology and architecture. The group will discuss material changes, check them against the lecturer's mandatory requirements, and update this document and relevant GitHub issues so that the repository remains consistent. The lecturer's feedback and the official charter template, once released, will take precedence over this draft.
+
+---
+
+**Important project rules:** use no real customer data; label synthetic information clearly; cite the original institution for every source; do not provide investment or personal financial advice; keep secrets in an uncommitted `.env` file; record AI assistance in the group's AI-use log; and ensure every member understands the end-to-end system.
