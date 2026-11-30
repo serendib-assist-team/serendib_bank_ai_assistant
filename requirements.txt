@@ -1,0 +1,20 @@
+
+# API and application
+fastapi
+uvicorn[standard]
+streamlit
+python-multipart
+
+# Configuration and data validation
+python-dotenv
+pydantic
+
+# Document processing
+pymupdf
+beautifulsoup4
+requests
+
+# Testing and code quality
+pytest
+httpx
+ruff
