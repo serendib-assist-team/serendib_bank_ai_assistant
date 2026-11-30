@@ -1,54 +1,82 @@
 # Public Document Source Register
 
-## Purpose
+This directory tracks public banking and regulatory sources considered for the
+Serendib Bank AI Assistant project.
 
-This directory maintains the register of public documents considered
-for the Serendib Bank AI Assistant project.
+## Files
 
-## Register
+### `source_candidates.csv`
 
-File: source_register.csv
+Records candidate sources identified for possible collection.
 
-Every individual document must have its own unique document_id.
+- Includes official document indexes, download libraries, individual PDF links
+  and relevant public web pages.
+- `candidate_id` uniquely identifies each candidate source.
+- `review_date` records when the candidate source was reviewed or identified.
+- `source_format` is provisional and must be verified by the Data Engineer.
+- Publication and effective dates should remain blank until verified against
+  the original source.
+- Candidate entries do not count as collected documents.
 
-Record:
-- Institution and original publisher
+### `source_register.csv`
+
+Records individual documents actually collected and retained for the project.
+
+Each collected document must have its own unique `document_id`.
+
+Required metadata includes:
+
+- Institution and publisher
 - Document title and original source URL
-- Publication and effective dates, where available
-- Collection date
-- File format
-- Licence or terms-of-use information
-- Permission status and relevant notes
+- Publication date and effective date, where available
+- Actual collection date
+- Verified format (PDF, HTML or another supported format)
+- Licence or reuse terms
+- Permission status
+- Relevant notes
 
-## Collection rules
+Do not add a document to this register until it has actually been collected.
+Never use a candidate review date as a document collection date.
 
-1. Use official publisher websites wherever possible.
-2. Record the original URL, not only a downloaded-file location.
-3. Do not assume public availability grants redistribution permission.
-4. Record unknown licensing information as pending verification.
-5. Check for duplicate, outdated, superseded or withdrawn documents.
-6. Preserve the original publisher and institution identity.
-7. Do not describe another bank's products, fees or policies as
-   Serendib Bank policies.
-8. Do not collect confidential, restricted or customer information.
+## Collection targets
 
-## Suggested permission statuses
+The project requires:
 
-- Pending verification
-- Reuse permitted
-- Permission required
-- Reference only
-- Excluded
+- At least 150 pages OR at least 100 documents
+- At least two public sources
+- At least two formats, including PDF documents and web pages
 
-Use the status that accurately reflects the publisher's terms.
+Index pages and download-library pages help identify documents but must not be
+counted as individual collected documents.
 
-## Important distinction
+## Source and licensing rules
 
-Index pages and download-library pages help locate documents.
-They should not be counted as individual documents towards the
-project's minimum document/page collection target.
+1. Prefer official publisher websites and preserve the original source URL.
+2. Verify publication dates, effective dates and whether documents are current.
+3. Check copyright, licence and reuse terms before redistributing collected files.
+4. Do not assume that publicly accessible content is automatically licensed for
+   unrestricted reuse.
+5. Use the following permission statuses:
+   - Pending verification
+   - Reuse permitted
+   - Permission required
+   - Reference only
+   - Excluded
+6. Check for duplicate, superseded, withdrawn or outdated documents.
+7. Do not collect confidential, restricted or real customer information.
+8. Preserve the identity of the original institution and publisher.
+9. Documents from other banks are external reference material only. Their
+   products, rates, fees and terms must never be presented as Serendib Bank
+   policies.
 
-## Collection target
+## Initial candidate sources
 
-At least 150 pages OR at least 100 documents, from at least two
-public sources and including PDF and web-page formats.
+The initial candidates include:
+
+- Central Bank of Sri Lanka (CBSL): banking directions, circulars, guidelines
+  and financial consumer protection material.
+- Commercial Bank of Ceylon: public rates, tariffs, account terms and
+  downloadable resources.
+
+The Data Engineer must verify each candidate, identify relevant individual
+documents, collect them and update `source_register.csv` with accurate metadata.
