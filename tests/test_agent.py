@@ -51,9 +51,17 @@ def _services(
     return AgentServices(
         select_tools=lambda question: selected or [DOCUMENT_SEARCH],
         document_search=lambda question: _evidence_result(),
-        knowledge_graph_query=lambda question: {"facts": [], "evidence": [], "citations": []},
-        generate_answer=lambda question, evidence, facts: generated or _supported_answer(),
-        correct_answer=lambda answer, feedback, evidence, facts: corrected or _supported_answer(),
+        knowledge_graph_query=lambda question: {
+            "facts": [],
+            "evidence": [],
+            "citations": [],
+        },
+        generate_answer=lambda question, evidence, facts, citations: (
+            generated or _supported_answer()
+        ),
+        correct_answer=lambda answer, feedback, evidence, facts, citations: (
+            corrected or _supported_answer()
+        ),
         record_complaint=recorder or (lambda payload: {"record_id": "SYN-001"}),
     )
 
