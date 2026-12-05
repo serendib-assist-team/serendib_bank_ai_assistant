@@ -1,9 +1,11 @@
-
 # API and application
 fastapi
 uvicorn[standard]
 streamlit
 python-multipart
+
+# Agent orchestration
+langgraph>=0.2.0,<2.0.0
 
 # Configuration and data validation
 python-dotenv
