@@ -1,0 +1,89 @@
+import pytest
+from pydantic import ValidationError
+
+from serendib_assistant.llm import (
+    StructuredAnswer,
+    ToolSelection,
+    create_groq_services,
+)
+
+
+class FakeRunnable:
+    def __init__(self, schema):
+        self.schema = schema
+
+    def invoke(self, messages):
+        if self.schema is ToolSelection:
+            return {"tools": ["document_search"]}
+        return {
+            "answer": "The minimum balance is LKR 1,000.",
+            "claims": [
+                {
+                    "text": "The minimum balance is LKR 1,000.",
+                    "evidence_ids": ["ev-1", "untrusted-id"],
+                    "citation_ids": ["cite-1", "untrusted-citation"],
+                }
+            ],
+        }
+
+
+class FakeChatModel:
+    def with_structured_output(self, schema):
+        return FakeRunnable(schema)
+
+
+def test_tool_selection_schema_rejects_unknown_tools():
+    with pytest.raises(ValidationError):
+        ToolSelection.model_validate({"tools": ["delete_customer_records"]})
+
+
+def test_structured_answer_schema_accepts_claims():
+    result = StructuredAnswer.model_validate(
+        {
+            "answer": "A supported answer.",
+            "claims": [
+                {
+                    "text": "A supported claim.",
+                    "evidence_ids": ["ev-1"],
+                    "citation_ids": ["cite-1"],
+                }
+            ],
+        }
+    )
+    assert result.claims[0].evidence_ids == ["ev-1"]
+
+
+def test_groq_services_require_api_key_without_injected_model(monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    with pytest.raises(ValueError, match="GROQ_API_KEY"):
+        create_groq_services(
+            document_search=lambda question: {},
+            knowledge_graph_query=lambda question: {},
+            record_complaint=lambda payload: {},
+        )
+
+
+def test_groq_adapter_filters_model_references_to_supplied_ids():
+    services = create_groq_services(
+        document_search=lambda question: {},
+        knowledge_graph_query=lambda question: {},
+        record_complaint=lambda payload: {},
+        chat_model=FakeChatModel(),
+    )
+    evidence = [{"id": "ev-1", "text": "Minimum balance is LKR 1,000."}]
+    citations = [{"id": "cite-1", "evidence_id": "ev-1"}]
+
+    answer = services.generate_answer(
+        "What is the minimum balance?", evidence, [], citations
+    )
+
+    assert answer["claims"] == [
+        {
+            "text": "The minimum balance is LKR 1,000.",
+            "evidence_ids": ["ev-1"],
+            "citation_ids": ["cite-1"],
+        }
+    ]
+    assert services.select_tools("What is the minimum balance?") == [
+        "document_search"
+    ]
