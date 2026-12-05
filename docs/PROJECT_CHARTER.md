@@ -182,7 +182,11 @@ The team will maintain a requirements traceability matrix (RTM) so that each man
 
 The RTM will be reviewed at each checkpoint and updated with links to relevant code, test runs, screenshots or demonstration evidence. A requirement is not considered complete solely because it appears in this charter.
 
-## 8. Review and change control
+## 8. Acknowledgements
+
+The group acknowledges **Hirusha-Nimsara** and **muaadhameen-fam** for their review suggestions on GitHub issue #3. Their feedback helped strengthen the charter's evidence and citation requirements, source-date conflict handling, follow-up question handling, prompt-injection safeguards and requirements traceability. These names are credited for their review contributions; the implementation and commit authorship remain with the people who made those changes.
+
+## 9. Review and change control
 
 This charter is an initial plan, not a fixed specification. Team members may propose changes to the questions, source selection, scope, technology and architecture. The group will discuss material changes, check them against the lecturer's mandatory requirements, and update this document and relevant GitHub issues so that the repository remains consistent. The lecturer's feedback and the official charter template, once released, will take precedence over this draft.
 
