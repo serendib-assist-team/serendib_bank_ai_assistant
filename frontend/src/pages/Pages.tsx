@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Bot, BookOpen, CheckCircle2,
@@ -8,11 +9,11 @@ import {
 import { Link } from "react-router-dom";
 import { api, type ChatResponse } from "../lib/api";
 
-function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: React.ReactNode }) {
+function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: ReactNode }) {
   return <div className="page-heading"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div>{action}</div>;
 }
 
-function StatusPill({ children, tone = "neutral" }: { children: React.ReactNode; tone?: "neutral" | "green" | "amber" }) {
+function StatusPill({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "green" | "amber" }) {
   return <span className={`status-pill ${tone}`}><i />{children}</span>;
 }
 
@@ -45,7 +46,7 @@ export function AssistantPage() {
   const [answer, setAnswer] = useState<ChatResponse | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = message.trim();
     if (!value || busy) return;
