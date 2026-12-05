@@ -26,10 +26,11 @@ The project aims to:
 - build a knowledge graph with at least 8 classes, 6 relations and 150 triples, including facts extracted from documents by code;
 - generate answers grounded only in retrieved passages and knowledge-graph facts, with source and page/section citations;
 - use a LangGraph agent to select tools for document search, knowledge-graph queries and a simulated complaint-recording action;
+- implement an evidence-validation and penalty-scoring layer to detect unsupported claims, citation errors and contradictions, and to trigger correction or refusal;
 - provide a FastAPI backend and a React-based localhost web application; and
-- evaluate retrieval, answer quality, faithfulness, agent task success and response time using at least 30 test cases.
+- evaluate retrieval, answer quality, faithfulness, hallucination-control effectiveness, agent task success and response time using at least 30 test cases.
 
-**In scope:** public banking information about savings accounts, fixed deposits, credit cards, personal loans, published fees and charges, eligibility/conditions, and complaint-handling procedures; document search; structured graph queries; cited answers; follow-up questions; and a synthetic complaint-recording demonstration.
+**In scope:** public banking information about savings accounts, fixed deposits, credit cards, personal loans, published fees and charges, eligibility/conditions, and complaint-handling procedures; document search; structured graph queries; cited answers; follow-up questions; evidence validation and penalty scoring; and a synthetic complaint-recording demonstration.
 
 **Out of scope:** real banking transactions, access to customer accounts or internal bank systems, real complaint submission, confidential or personal customer data, investment or personal financial advice, and production deployment.
 
@@ -88,6 +89,7 @@ These are candidate discovery sources, not a claim that specific documents have 
 | Retrieval fusion and ranking | Reciprocal Rank Fusion (RRF) and a Sentence Transformers cross-encoder |
 | Knowledge graph | RDFLib, Turtle and SPARQL |
 | Agent orchestration | LangGraph |
+| Evidence validation and scoring | Rule-based claim/citation checks with a configurable penalty score; optional model-assisted checks subject to evaluation |
 | Backend API | FastAPI |
 | Web frontend | React 19, TypeScript and Vite |
 | Frontend data and navigation | TanStack Query and React Router |
@@ -95,7 +97,7 @@ These are candidate discovery sources, not a claim that specific documents have 
 | Synthetic action storage | SQLite |
 | Version control and collaboration | Git and GitHub |
 
-The frontend is a React single-page application. It communicates with the Python backend through documented HTTP API endpoints. The backend is responsible for retrieval, grounded answer generation, knowledge-graph access and agent execution; the frontend presents answers, citations, tool activity, errors and confirmation prompts. The React interface does not replace the Python AI components.
+The frontend is a React single-page application. It communicates with the Python backend through documented HTTP API endpoints. The backend is responsible for retrieval, grounded answer generation, knowledge-graph access, agent execution and evidence validation; the frontend presents answers, citations, validation outcomes, tool activity, errors and confirmation prompts. The React interface does not replace the Python AI components.
 
 All choices remain subject to compatibility testing and the zero-cost requirement. No paid API or payment card will be used. Free-tier availability and usage limits will be considered during implementation.
 
@@ -117,7 +119,12 @@ CBSL + Commercial Bank + People's Bank public documents
                   LangGraph agent
        (document search / graph query / complaint tool)
                          |
-        Grounded answer + citations + refusal handling
+        Draft answer + claims + source references
+                         |
+             Evidence and safety validator
+       (support / citation / contradiction checks)
+                         |
+            Penalty score + correction/refusal
                          |
                      FastAPI
                          |
@@ -132,9 +139,15 @@ CBSL + Commercial Bank + People's Bank public documents
 
 The ingestion pipeline extracts text from approved public PDF and web sources, cleans and chunks the content, and retains source, page/section and date metadata. The retrieval layer combines keyword and dense search, merges rankings with RRF, reranks candidates and applies relevant metadata filters. The knowledge graph stores structured facts and provenance so that graph results can be traced to their source.
 
-The LangGraph agent can use document-search and knowledge-graph tools to answer questions. A synthetic complaint-recording tool demonstrates a state-changing workflow. Before it writes a record to SQLite, the application must present the proposed action and obtain explicit user confirmation. Declining or cancelling must not write a record. Tool inputs will be validated, agent steps limited, and execution traces retained. No external bank system will be contacted.
+The LangGraph agent can use document-search and knowledge-graph tools to answer questions. A separate evidence-validation stage checks whether material factual claims are supported by retrieved passages or verified graph facts, whether citations point to relevant sources, and whether the answer contradicts the available evidence. The initial implementation will use transparent, configurable rules where possible; any model-assisted judging will be treated as an additional signal rather than unquestionable ground truth.
 
-The FastAPI layer exposes health and application endpoints and returns structured answer, citation, source, tool-activity and confirmation information for the React client. The interface will show the prototype status and the original publisher of reference material. Unsupported questions must receive the required refusal wording rather than a guessed answer.
+For experimental monitoring, the validator will calculate a penalty score from detected issues. Initial proposed weights are: unsupported factual claim (-10), incorrect or irrelevant citation (-8), invented banking value such as a fee or interest rate (-15), and contradiction of retrieved evidence (-10). The score will be bounded to a 0–100 range and will be used for diagnostics and evaluation, not as proof that an answer is safe. Overlapping detections will be handled to avoid counting the same underlying issue multiple times. These weights are provisional and will be calibrated using the evaluation set.
+
+When the validator detects a problem, the system may make one bounded correction attempt using the evidence and validation feedback. If the answer still cannot be supported, it must return **“I could not find this in the documents”** rather than guess. Critical safety controls are independent of the penalty score: an unauthorised state-changing action must always be blocked, regardless of the score.
+
+A synthetic complaint-recording tool demonstrates a state-changing workflow. Before it writes a record to SQLite, the application must present the proposed action and obtain explicit user confirmation. Declining or cancelling must not write a record. Tool inputs will be validated, agent steps limited, and execution traces retained. No external bank system will be contacted.
+
+The FastAPI layer exposes health and application endpoints and returns structured answer, citation, source, validation, tool-activity and confirmation information for the React client. The interface will show the prototype status and the original publisher of reference material. Unsupported questions must receive the required refusal wording rather than a guessed answer.
 
 ## 7. Checkpoint plan and success measures
 
@@ -149,7 +162,7 @@ The FastAPI layer exposes health and application endpoints and returns structure
 
 We will consider the project successful when it meets the lecturer's R1–R9 requirements, runs locally from a clean setup, provides traceable evidence for factual answers, refuses unsupported questions, requires confirmation for the complaint-recording action, and reports reproducible evaluation results.
 
-Evaluation will include at least 30 cases: 10 normal answerable questions, 5 multi-hop questions, 5 unanswerable questions, 5 tool/action tasks and 5 follow-up questions. Measures will include Recall@5, Mean Reciprocal Rank (MRR), answer correctness, faithfulness (including at least 10 manual checks), agent task success, median and 95th-percentile response time, and a baseline-versus-final comparison. Results will be reported from actual test runs; no evaluation results will be fabricated.
+Evaluation will include at least 30 cases: 10 normal answerable questions, 5 multi-hop questions, 5 unanswerable questions, 5 tool/action tasks and 5 follow-up questions. Measures will include Recall@5, Mean Reciprocal Rank (MRR), answer correctness, faithfulness (including at least 10 manual checks), citation accuracy, unsupported-claim/hallucination rate, penalty-score distribution, correction success rate, unsafe tool calls blocked, agent task success, median and 95th-percentile response time, and a baseline-versus-final comparison. To assess the contribution of the penalty and validation mechanism, we will compare the same evaluation cases with the mechanism disabled and enabled. Results will be reported from actual test runs; no evaluation results will be fabricated.
 
 ## 8. Review and change control
 
