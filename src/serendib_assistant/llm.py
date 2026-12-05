@@ -7,6 +7,7 @@ import os
 from collections.abc import Callable
 from typing import Any, Literal
 
+from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
 from serendib_assistant.agent import AgentServices
@@ -99,6 +100,7 @@ def create_groq_services(
     Pass chat_model only for deterministic tests. Production callers should
     configure GROQ_API_KEY and optionally GROQ_MODEL in the environment.
     """
+    load_dotenv()
     resolved_key = api_key or os.getenv("GROQ_API_KEY")
     resolved_model = model or os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 
