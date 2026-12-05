@@ -54,7 +54,12 @@ def test_structured_answer_schema_accepts_claims():
 
 
 def test_groq_services_require_api_key_without_injected_model(monkeypatch):
+    monkeypatch.setattr(
+        "serendib_assistant.llm.load_dotenv",
+        lambda: False,
+    )
     monkeypatch.delenv("GROQ_API_KEY", raising=False)
+
     with pytest.raises(ValueError, match="GROQ_API_KEY"):
         create_groq_services(
             document_search=lambda question: {},
