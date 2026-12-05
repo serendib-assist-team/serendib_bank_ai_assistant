@@ -1,0 +1,218 @@
+"""Groq-backed tool selection and evidence-grounded answer generation."""
+
+from __future__ import annotations
+
+import json
+import os
+from collections.abc import Callable
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+from serendib_assistant.agent import AgentServices
+from serendib_assistant.validation import REFUSAL_MESSAGE
+
+ToolName = Literal[
+    "document_search",
+    "knowledge_graph_query",
+    "complaint_record",
+]
+
+
+class ToolSelection(BaseModel):
+    """The only tool names the model is allowed to select."""
+
+    tools: list[ToolName] = Field(default_factory=list, max_length=3)
+
+
+class AnswerClaim(BaseModel):
+    """A factual claim linked to supplied evidence and citation identifiers."""
+
+    text: str
+    evidence_ids: list[str] = Field(default_factory=list)
+    citation_ids: list[str] = Field(default_factory=list)
+
+
+class StructuredAnswer(BaseModel):
+    """Structured model output consumed by the deterministic validator."""
+
+    answer: str
+    claims: list[AnswerClaim] = Field(default_factory=list)
+
+
+def _model_dump(schema: type[BaseModel], value: Any) -> dict[str, Any]:
+    if isinstance(value, schema):
+        return value.model_dump()
+    return schema.model_validate(value).model_dump()
+
+
+def _clean_answer(
+    value: Any,
+    *,
+    evidence: list[dict[str, Any]],
+    citations: list[dict[str, Any]],
+) -> dict[str, Any]:
+    parsed = _model_dump(StructuredAnswer, value)
+    evidence_ids = {
+        str(item["id"]) for item in evidence if item.get("id") is not None
+    }
+    citation_by_id = {
+        str(item["id"]): item
+        for item in citations
+        if item.get("id") is not None
+    }
+
+    claims: list[dict[str, Any]] = []
+    for claim in parsed["claims"]:
+        valid_evidence_ids = [
+            item for item in claim["evidence_ids"] if item in evidence_ids
+        ]
+        valid_citation_ids = [
+            item
+            for item in claim["citation_ids"]
+            if item in citation_by_id
+            and str(citation_by_id[item].get("evidence_id", ""))
+            in valid_evidence_ids
+        ]
+        claims.append(
+            {
+                "text": claim["text"],
+                "evidence_ids": valid_evidence_ids,
+                "citation_ids": valid_citation_ids,
+            }
+        )
+
+    return {"answer": parsed["answer"], "claims": claims}
+
+
+def create_groq_services(
+    *,
+    document_search: Callable[[str], dict[str, Any]],
+    knowledge_graph_query: Callable[[str], dict[str, Any]],
+    record_complaint: Callable[[dict[str, Any]], dict[str, Any]],
+    model: str | None = None,
+    api_key: str | None = None,
+    chat_model: Any | None = None,
+) -> AgentServices:
+    """Create AgentServices backed by Groq structured-output calls.
+
+    Pass chat_model only for deterministic tests. Production callers should
+    configure GROQ_API_KEY and optionally GROQ_MODEL in the environment.
+    """
+    resolved_key = api_key or os.getenv("GROQ_API_KEY")
+    resolved_model = model or os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
+
+    if chat_model is None:
+        if not resolved_key:
+            raise ValueError(
+                "GROQ_API_KEY is missing. Add it to your local .env file."
+            )
+        from langchain_groq import ChatGroq
+
+        chat_model = ChatGroq(
+            model=resolved_model,
+            api_key=resolved_key,
+            temperature=0,
+        )
+
+    tool_selector = chat_model.with_structured_output(ToolSelection)
+    answer_model = chat_model.with_structured_output(StructuredAnswer)
+
+    def select_tools(question: str) -> list[str]:
+        prompt = (
+            "Choose only the tools needed for the user's request. "
+            "Allowed tools: document_search, knowledge_graph_query, "
+            "complaint_record. Use document_search for questions about bank "
+            "products, policies, fees, procedures, or facts in documents. "
+            "Use knowledge_graph_query when relationships or structured "
+            "entities are needed; it may be combined with document_search. "
+            "Choose complaint_record only when the user explicitly asks to "
+            "submit, file, log, or record a complaint. Asking how to complain "
+            "is an information request, not permission to record one. "
+            "Never select any other tool. Return no more than three tools."
+        )
+        raw = tool_selector.invoke(
+            [("system", prompt), ("human", question)]
+        )
+        return _model_dump(ToolSelection, raw)["tools"]
+
+    def generate_answer(
+        question: str,
+        evidence: list[dict[str, Any]],
+        graph_facts: list[dict[str, Any]],
+        citations: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        if not evidence:
+            return {"answer": REFUSAL_MESSAGE, "claims": []}
+
+        system = (
+            "You are the Serendib Bank document-grounded assistant. Answer "
+            "using only the supplied evidence and graph facts. Do not use "
+            "outside knowledge or invent bank policies, amounts, rates, fees, "
+            "dates, or product details. Every factual statement in the answer "
+            "must have a corresponding structured claim. Each claim must use "
+            "only evidence_ids and citation_ids from the supplied lists. "
+            "A citation's evidence_id must match one of that claim's "
+            "evidence_ids. Never invent or alter identifiers or citation "
+            "metadata. If the supplied material does not answer the question, "
+            "return exactly 'I could not find this in the documents' and an "
+            "empty claims list."
+        )
+        context = {
+            "question": question,
+            "evidence": evidence,
+            "graph_facts": graph_facts,
+            "available_citations": citations,
+        }
+        raw = answer_model.invoke(
+            [
+                ("system", system),
+                ("human", json.dumps(context, ensure_ascii=False, default=str)),
+            ]
+        )
+        return _clean_answer(raw, evidence=evidence, citations=citations)
+
+    def correct_answer(
+        answer: str,
+        validation_feedback: list[str],
+        evidence: list[dict[str, Any]],
+        graph_facts: list[dict[str, Any]],
+        citations: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        if not evidence:
+            return {"answer": REFUSAL_MESSAGE, "claims": []}
+
+        system = (
+            "Correct the previous answer using only the supplied evidence and "
+            "graph facts. This is the single permitted correction attempt. "
+            "Resolve every validation issue. Do not add facts or identifiers "
+            "that are not present in the supplied material. Every factual "
+            "statement must have a structured claim with valid evidence_ids "
+            "and citation_ids. Citation evidence_id must match a claim's "
+            "evidence_ids. If the material cannot support a corrected answer, "
+            "return exactly 'I could not find this in the documents' and an "
+            "empty claims list."
+        )
+        context = {
+            "previous_answer": answer,
+            "validation_feedback": validation_feedback,
+            "evidence": evidence,
+            "graph_facts": graph_facts,
+            "available_citations": citations,
+        }
+        raw = answer_model.invoke(
+            [
+                ("system", system),
+                ("human", json.dumps(context, ensure_ascii=False, default=str)),
+            ]
+        )
+        return _clean_answer(raw, evidence=evidence, citations=citations)
+
+    return AgentServices(
+        select_tools=select_tools,
+        document_search=document_search,
+        knowledge_graph_query=knowledge_graph_query,
+        generate_answer=generate_answer,
+        correct_answer=correct_answer,
+        record_complaint=record_complaint,
+    )
