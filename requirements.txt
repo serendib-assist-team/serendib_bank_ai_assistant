@@ -4,8 +4,9 @@ uvicorn[standard]
 streamlit
 python-multipart
 
-# Agent orchestration
+# Agent orchestration and Groq LLM integration
 langgraph>=0.2.0,<2.0.0
+langchain-groq>=0.2.0,<2.0.0
 
 # Configuration and data validation
 python-dotenv
