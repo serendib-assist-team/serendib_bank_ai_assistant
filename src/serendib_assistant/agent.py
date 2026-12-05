@@ -129,6 +129,19 @@ def _execute_tools_node(services: AgentServices):
         graph_facts: list[dict[str, Any]] = []
         trace = list(state.get("trace", []))
 
+        if not plan:
+            return {
+                "tool_results": results,
+                "evidence": evidence,
+                "citations": citations,
+                "graph_facts": graph_facts,
+                "complaint_confirmation_required": False,
+                "complaint_recorded": False,
+                "next_step": "refuse",
+                "final_answer": REFUSAL_MESSAGE,
+                "trace": trace + [{"event": "no_valid_tools_selected"}],
+            }
+
         for tool_name in plan:
             if tool_name == DOCUMENT_SEARCH:
                 result = services.document_search(question) or {}
