@@ -1,13 +1,13 @@
 # Project Charter — Serendib Bank AI Assistant
 
-> **Status:** Draft for team review  
+> **Status:** Draft for team and lecturer review  
 > **Group:** A · Case 1  
 > **Module:** HNDDSFTM0605 — Generative AI for Information Access  
 > **Institution:** NIBM  
 > **Lecturer:** Anjana Jayasinghe  
 > **Charter submission deadline:** 8 December 2026  
 >
-> This is our working draft prepared before the lecturer's charter template is released. We will transfer and adjust its content to the official template when it becomes available, and revise it after team and lecturer feedback.
+> This working draft will be transferred to the lecturer's official charter template when it is released. The official template and lecturer feedback take precedence over this draft.
 
 ## 1. Project overview, users and problem
 
@@ -21,12 +21,12 @@ Serendib Bank's own documents are not available for this student prototype. We w
 
 The project aims to:
 
-- collect and process at least 150 pages or 100 documents from at least two public sources and at least two formats (PDF and web pages);
+- collect and process at least 150 pages or 100 documents from at least two public sources and at least two formats, including PDF documents and web pages;
 - implement hybrid retrieval using BM25 and dense vector search, Reciprocal Rank Fusion (RRF), a cross-encoder reranker and metadata filtering;
 - build a knowledge graph with at least 8 classes, 6 relations and 150 triples, including facts extracted from documents by code;
 - generate answers grounded only in retrieved passages and knowledge-graph facts, with source and page/section citations;
 - use a LangGraph agent to select tools for document search, knowledge-graph queries and a simulated complaint-recording action;
-- provide a FastAPI backend and a Streamlit or Gradio localhost interface; and
+- provide a FastAPI backend and a React-based localhost web application; and
 - evaluate retrieval, answer quality, faithfulness, agent task success and response time using at least 30 test cases.
 
 **In scope:** public banking information about savings accounts, fixed deposits, credit cards, personal loans, published fees and charges, eligibility/conditions, and complaint-handling procedures; document search; structured graph queries; cited answers; follow-up questions; and a synthetic complaint-recording demonstration.
@@ -78,23 +78,28 @@ These are candidate discovery sources, not a claim that specific documents have 
 
 ## 6. Proposed technology and architecture
 
-| Component | Initial choice |
+| Component | Selected / proposed technology |
 |---|---|
-| Language | Python |
+| Main implementation language | Python |
 | Language model | Groq free tier; Ollama as a local alternative if needed |
 | Embeddings | Sentence Transformers |
 | Keyword retrieval | BM25 using rank_bm25 |
 | Vector index | FAISS |
-| Retrieval fusion and ranking | RRF and a Sentence Transformers cross-encoder |
+| Retrieval fusion and ranking | Reciprocal Rank Fusion (RRF) and a Sentence Transformers cross-encoder |
 | Knowledge graph | RDFLib, Turtle and SPARQL |
 | Agent orchestration | LangGraph |
-| Backend / interface | FastAPI / Streamlit |
+| Backend API | FastAPI |
+| Web frontend | React 19, TypeScript and Vite |
+| Frontend data and navigation | TanStack Query and React Router |
+| Frontend styling and interaction | Tailwind CSS and Motion |
 | Synthetic action storage | SQLite |
-| Version control | Git and GitHub |
+| Version control and collaboration | Git and GitHub |
 
-All choices remain subject to team discussion, compatibility testing and the zero-cost requirement. No paid API or payment card will be used.
+The frontend is a React single-page application. It communicates with the Python backend through documented HTTP API endpoints. The backend is responsible for retrieval, grounded answer generation, knowledge-graph access and agent execution; the frontend presents answers, citations, tool activity, errors and confirmation prompts. The React interface does not replace the Python AI components.
 
-**High-level flow:**
+All choices remain subject to compatibility testing and the zero-cost requirement. No paid API or payment card will be used. Free-tier availability and usage limits will be considered during implementation.
+
+**High-level architecture:**
 
 ```text
 CBSL + Commercial Bank + People's Bank public documents
@@ -114,13 +119,22 @@ CBSL + Commercial Bank + People's Bank public documents
                          |
         Grounded answer + citations + refusal handling
                          |
-               FastAPI + Streamlit UI
+                     FastAPI
+                         |
+              HTTP API communication
+                         |
+                  React + TypeScript
+              (localhost web application)
                          |
           SQLite synthetic complaint record
              (save only after confirmation)
 ```
 
-The agent may search documents and query the graph without changing data. Before the complaint tool writes a synthetic record to SQLite, it must present the proposed action and obtain explicit user confirmation. Tool inputs will be validated, agent steps limited, and execution traces retained. No external bank system will be contacted.
+The ingestion pipeline extracts text from approved public PDF and web sources, cleans and chunks the content, and retains source, page/section and date metadata. The retrieval layer combines keyword and dense search, merges rankings with RRF, reranks candidates and applies relevant metadata filters. The knowledge graph stores structured facts and provenance so that graph results can be traced to their source.
+
+The LangGraph agent can use document-search and knowledge-graph tools to answer questions. A synthetic complaint-recording tool demonstrates a state-changing workflow. Before it writes a record to SQLite, the application must present the proposed action and obtain explicit user confirmation. Declining or cancelling must not write a record. Tool inputs will be validated, agent steps limited, and execution traces retained. No external bank system will be contacted.
+
+The FastAPI layer exposes health and application endpoints and returns structured answer, citation, source, tool-activity and confirmation information for the React client. The interface will show the prototype status and the original publisher of reference material. Unsupported questions must receive the required refusal wording rather than a guessed answer.
 
 ## 7. Checkpoint plan and success measures
 
@@ -128,12 +142,14 @@ The agent may search documents and query the graph without changing data. Before
 |---|---|
 | 8 December 2026 | Submit the project charter on the LMS |
 | 11 December 2026 | Discuss the charter with the lecturer |
-| 18 December 2026 | Checkpoint 1: localhost demo showing ingested documents, hybrid retrieval and an answer with a citation |
+| 18 December 2026 | Checkpoint 1: localhost demonstration showing ingested documents, hybrid retrieval and an answer with a citation |
 | 8 January 2027 | Checkpoint 2: agent using tools and the knowledge graph, with initial evaluation results |
 | 2 February 2027 | Final group and individual submission |
 | 5 February 2027 | Final presentation and live demonstration |
 
-We will consider the project successful when it meets the lecturer's R1–R9 requirements, runs locally from a clean setup, provides traceable evidence for factual answers, refuses unsupported questions, requires confirmation for the complaint-recording action, and reports reproducible evaluation results. Evaluation will include at least 30 cases (10 normal, 5 multi-hop, 5 unanswerable, 5 tool tasks and 5 follow-ups), Recall@5, MRR, answer correctness, faithfulness (including at least 10 manual checks), agent task success, median and 95th-percentile response time, and a baseline-versus-final comparison.
+We will consider the project successful when it meets the lecturer's R1–R9 requirements, runs locally from a clean setup, provides traceable evidence for factual answers, refuses unsupported questions, requires confirmation for the complaint-recording action, and reports reproducible evaluation results.
+
+Evaluation will include at least 30 cases: 10 normal answerable questions, 5 multi-hop questions, 5 unanswerable questions, 5 tool/action tasks and 5 follow-up questions. Measures will include Recall@5, Mean Reciprocal Rank (MRR), answer correctness, faithfulness (including at least 10 manual checks), agent task success, median and 95th-percentile response time, and a baseline-versus-final comparison. Results will be reported from actual test runs; no evaluation results will be fabricated.
 
 ## 8. Review and change control
 
