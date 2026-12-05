@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   Activity, BookOpen, Bot, ChevronDown, CircleHelp, Command, GitBranch,
   LayoutDashboard, Moon, PanelLeftClose, Search, Settings2, ShieldCheck,
@@ -19,6 +20,8 @@ const navigation = [
 type Theme = "light" | "dark";
 
 export function AppShell() {
+  const location = useLocation();
+  const reduceMotion = useReducedMotion();
   const [theme, setTheme] = useState<Theme>(() => {
     const savedTheme = window.localStorage.getItem("serendib-assist-theme");
     return savedTheme === "dark" ? "dark" : "light";
@@ -75,13 +78,37 @@ export function AppShell() {
               aria-pressed={theme === "dark"}
               title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
             >
-              {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={theme}
+                  initial={reduceMotion ? false : { opacity: 0, rotate: -35, scale: 0.7 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, rotate: 35, scale: 0.7 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.2 }}
+                  className="theme-icon"
+                >
+                  {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+                </motion.span>
+              </AnimatePresence>
             </button>
             <button className="icon-button top-help" aria-label="Help"><CircleHelp size={18} /></button>
             <div className="top-avatar">PA</div>
           </div>
         </header>
-        <div className="page-content"><Outlet /></div>
+        <div className="page-content">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={location.pathname}
+              className="route-transition"
+              initial={reduceMotion ? false : { opacity: 0, y: 9 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -5 }}
+              transition={{ duration: reduceMotion ? 0 : 0.22, ease: "easeOut" }}
+            >
+              <Outlet />
+            </motion.div>
+          </AnimatePresence>
+        </div>
         <footer className="app-footer"><span><Sparkles size={13} /> Serendib Assist <span className="footer-dot">·</span> Local development preview</span><span>Evidence first. Every answer accounted for.</span></footer>
       </main>
     </div>

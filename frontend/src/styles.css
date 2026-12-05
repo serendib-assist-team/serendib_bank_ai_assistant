@@ -91,3 +91,31 @@ html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::pla
 html[data-theme="dark"] table{color:#d9e4dd}
 html[data-theme="dark"] th,html[data-theme="dark"] td{border-color:#34413e}
 html[data-theme="dark"] hr{border-color:#34413e}
+
+
+/* Subtle interaction and entrance motion */
+.route-transition{width:100%;min-width:0}
+.nav-link,.icon-button,.button,.quick-link,.suggestion-chip,.send-button,.theme-toggle{
+  transition:background-color .18s ease,color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.nav-link:hover{transform:translateX(2px)}
+.icon-button:hover,.button:hover,.send-button:not(:disabled):hover{transform:translateY(-1px)}
+.quick-link:hover{transform:translateX(3px)}
+.quick-link:hover>svg{transform:translateX(2px)}
+.quick-link>svg{transition:transform .18s ease}
+.metric-card,.surface-card{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.metric-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px #243b2d12}
+.welcome-banner{animation:serendib-banner-in .55s cubic-bezier(.2,.75,.25,1) both}
+.metrics-grid .metric-card{animation:serendib-card-in .48s cubic-bezier(.2,.75,.25,1) both}
+.metrics-grid .metric-card:nth-child(2){animation-delay:.06s}
+.metrics-grid .metric-card:nth-child(3){animation-delay:.12s}
+.metrics-grid .metric-card:nth-child(4){animation-delay:.18s}
+.dashboard-columns>.surface-card{animation:serendib-card-in .5s .16s cubic-bezier(.2,.75,.25,1) both}
+.assistant-emblem{animation:serendib-soft-pop .5s cubic-bezier(.2,.75,.25,1) both}
+.theme-icon{display:grid;place-items:center}
+@keyframes serendib-banner-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes serendib-card-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes serendib-soft-pop{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
