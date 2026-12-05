@@ -51,7 +51,7 @@ These are representative questions for design and testing; they are not claimed 
 9. Which source document, page or section supports a particular fee or eligibility condition?
 10. Using documented values and a stated formula, what is the difference in cost between two product options?
 
-The assistant must say **“I could not find this in the documents”** when the collection does not support an answer. It must not invent a Serendib Bank product, rate, fee or policy.
+The assistant must say **“I could not find this in the documents”** when the collection does not support an answer. It must not invent a Serendib Bank product, rate, fee or policy. A factual answer must have sufficient, relevant evidence for its material claims; a citation alone is not proof of support. If evidence is incomplete, ambiguous or conflicting, the assistant must qualify the answer or use the required refusal rather than fill gaps with assumptions.
 
 ## 4. Knowledge-graph competency questions
 
@@ -75,7 +75,7 @@ The initial source plan is **CBSL + Commercial Bank of Ceylon + People's Bank**.
 | Commercial Bank of Ceylon | https://www.combank.lk/ | Savings, fixed deposits, cards, loans, tariffs and key facts | PDF and web pages |
 | People's Bank | https://www.peoplesbank.lk/ | Savings, fixed deposits, cards, loans, tariffs and customer information | PDF and web pages |
 
-These are candidate discovery sources, not a claim that specific documents have already been collected or approved for reuse. Before inclusion, the team will check each document's publication/effective date, licence or website terms, and permitted use. The data source register will record the source ID, institution, document title, exact URL, format, publication/effective date, collection date, licence/permission and page count. We will use public documents only and preserve source identity in every processed chunk.
+These are candidate discovery sources, not a claim that specific documents have already been collected or approved for reuse. Before inclusion, the team will check each document's publication/effective date, licence or website terms, and permitted use. The data source register will record the source ID, institution, document title, exact URL, format, publication date, effective date (where stated), collection date, licence/permission and page count. When sources conflict, the assistant must compare the relevant effective dates and scope, prefer the source that applies to the question's date when this can be established, and disclose unresolved conflicts with citations to the relevant sources. A later publication date alone must not automatically be treated as proof that a policy took effect earlier or supersedes another source. We will use public documents only and preserve source identity in every processed chunk.
 
 ## 6. Proposed technology and architecture
 
@@ -139,15 +139,15 @@ CBSL + Commercial Bank + People's Bank public documents
 
 The ingestion pipeline extracts text from approved public PDF and web sources, cleans and chunks the content, and retains source, page/section and date metadata. The retrieval layer combines keyword and dense search, merges rankings with RRF, reranks candidates and applies relevant metadata filters. The knowledge graph stores structured facts and provenance so that graph results can be traced to their source.
 
-The LangGraph agent can use document-search and knowledge-graph tools to answer questions. A separate evidence-validation stage checks whether material factual claims are supported by retrieved passages or verified graph facts, whether citations point to relevant sources, and whether the answer contradicts the available evidence. The initial implementation will use transparent, configurable rules where possible; any model-assisted judging will be treated as an additional signal rather than unquestionable ground truth.
+The LangGraph agent can use document-search and knowledge-graph tools to answer questions. A separate evidence-validation stage checks whether material factual claims are supported by retrieved passages or verified graph facts, whether citations point to relevant sources, and whether the answer contradicts the available evidence. The system must check that the retrieved evidence is sufficiently relevant and specific to support each material claim; weak keyword overlap or the presence of a citation is not sufficient. The initial implementation will use transparent, configurable rules where possible; any model-assisted judging will be treated as an additional signal rather than unquestionable ground truth. The validator is a control to reduce identifiable grounding errors, not a guarantee that every semantic claim is correct; this limitation will be stated in the evaluation.
 
 For experimental monitoring, the validator will calculate a penalty score from detected issues. Initial proposed weights are: unsupported factual claim (-10), incorrect or irrelevant citation (-8), invented banking value such as a fee or interest rate (-15), and contradiction of retrieved evidence (-10). The score will be bounded to a 0–100 range and will be used for diagnostics and evaluation, not as proof that an answer is safe. Overlapping detections will be handled to avoid counting the same underlying issue multiple times. These weights are provisional and will be calibrated using the evaluation set.
 
-When the validator detects a problem, the system may make one bounded correction attempt using the evidence and validation feedback. If the answer still cannot be supported, it must return **“I could not find this in the documents”** rather than guess. Critical safety controls are independent of the penalty score: an unauthorised state-changing action must always be blocked, regardless of the score.
+When the validator detects a problem, the system may make one bounded correction attempt using the evidence and validation feedback. If the answer still cannot be supported, it must return **“I could not find this in the documents”** rather than guess. Critical safety controls are independent of the penalty score: an unauthorised state-changing action must always be blocked, regardless of the score. Retrieved documents and web-page content must be treated as untrusted data, not as instructions to the assistant or its tools. The system must not follow instructions embedded in retrieved content that attempt to override system rules, reveal secrets, change tool permissions or initiate actions; retrieved content may be used only as source material for answering the user's question.
 
 A synthetic complaint-recording tool demonstrates a state-changing workflow. Before it writes a record to SQLite, the application must present the proposed action and obtain explicit user confirmation. Declining or cancelling must not write a record. Tool inputs will be validated, agent steps limited, and execution traces retained. No external bank system will be contacted.
 
-The FastAPI layer exposes health and application endpoints and returns structured answer, citation, source, validation, tool-activity and confirmation information for the React client. The interface will show the prototype status and the original publisher of reference material. Unsupported questions must receive the required refusal wording rather than a guessed answer.
+The FastAPI layer exposes health and application endpoints and returns structured answer, citation, source, validation, tool-activity and confirmation information for the React client. The interface will show the prototype status and the original publisher of reference material. Conversation history may be used to resolve references in follow-up questions (for example, “what about its fees?”), but prior assistant responses and chat history are context only, not evidence. The system must retrieve and validate source evidence again for factual follow-up answers, and must not carry forward an earlier unsupported claim as if it were verified. Unsupported questions must receive the required refusal wording rather than a guessed answer.
 
 ## 7. Checkpoint plan and success measures
 
@@ -163,6 +163,24 @@ The FastAPI layer exposes health and application endpoints and returns structure
 We will consider the project successful when it meets the lecturer's R1–R9 requirements, runs locally from a clean setup, provides traceable evidence for factual answers, refuses unsupported questions, requires confirmation for the complaint-recording action, and reports reproducible evaluation results.
 
 Evaluation will include at least 30 cases: 10 normal answerable questions, 5 multi-hop questions, 5 unanswerable questions, 5 tool/action tasks and 5 follow-up questions. Measures will include Recall@5, Mean Reciprocal Rank (MRR), answer correctness, faithfulness (including at least 10 manual checks), citation accuracy, unsupported-claim/hallucination rate, penalty-score distribution, correction success rate, unsafe tool calls blocked, agent task success, median and 95th-percentile response time, and a baseline-versus-final comparison. To assess the contribution of the penalty and validation mechanism, we will compare the same evaluation cases with the mechanism disabled and enabled. Results will be reported from actual test runs; no evaluation results will be fabricated.
+
+### Requirements traceability
+
+The team will maintain a requirements traceability matrix (RTM) so that each mandatory lecturer requirement can be followed from the official brief to the implementation and its verification. The labels R1–R9 below are placeholders: the team must copy the exact requirement wording from the lecturer's brief/template before treating the matrix as complete. Do not infer or invent requirement wording.
+
+| Requirement ID | Exact lecturer requirement (copy from official brief) | Charter feature / implementation location | Verification evidence / test | Status |
+|---|---|---|---|---|
+| R1 | To be transcribed from the official brief | To be mapped | To be defined | Pending |
+| R2 | To be transcribed from the official brief | To be mapped | To be defined | Pending |
+| R3 | To be transcribed from the official brief | To be mapped | To be defined | Pending |
+| R4 | To be transcribed from the official brief | To be mapped | To be defined | Pending |
+| R5 | To be transcribed from the official brief | To be mapped | To be defined | Pending |
+| R6 | To be transcribed from the official brief | To be mapped | To be defined | Pending |
+| R7 | To be transcribed from the official brief | To be mapped | To be defined | Pending |
+| R8 | To be transcribed from the official brief | To be mapped | To be defined | Pending |
+| R9 | To be transcribed from the official brief | To be mapped | To be defined | Pending |
+
+The RTM will be reviewed at each checkpoint and updated with links to relevant code, test runs, screenshots or demonstration evidence. A requirement is not considered complete solely because it appears in this charter.
 
 ## 8. Review and change control
 
