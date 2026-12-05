@@ -1,7 +1,9 @@
+import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import {
   Activity, BookOpen, Bot, ChevronDown, CircleHelp, Command, GitBranch,
-  LayoutDashboard, PanelLeftClose, Search, Settings2, ShieldCheck, Sparkles,
+  LayoutDashboard, Moon, PanelLeftClose, Search, Settings2, ShieldCheck,
+  Sparkles, Sun,
 } from "lucide-react";
 import { cn } from "../lib/utils";
 
@@ -14,7 +16,24 @@ const navigation = [
   { label: "Evaluation", to: "/evaluation", icon: ShieldCheck },
 ];
 
+type Theme = "light" | "dark";
+
 export function AppShell() {
+  const [theme, setTheme] = useState<Theme>(() => {
+    const savedTheme = window.localStorage.getItem("serendib-assist-theme");
+    return savedTheme === "dark" ? "dark" : "light";
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    window.localStorage.setItem("serendib-assist-theme", theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((currentTheme) => currentTheme === "dark" ? "light" : "dark");
+  };
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -48,6 +67,16 @@ export function AppShell() {
           <div className="breadcrumb"><span>Workspace</span><span className="crumb-slash">/</span><strong>Overview</strong></div>
           <div className="topbar-actions">
             <div className="search-shortcut"><Search size={15} /><span>Search anything</span><kbd><Command size={11} /> K</kbd></div>
+            <button
+              className="icon-button theme-toggle"
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              aria-pressed={theme === "dark"}
+              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
             <button className="icon-button top-help" aria-label="Help"><CircleHelp size={18} /></button>
             <div className="top-avatar">PA</div>
           </div>
