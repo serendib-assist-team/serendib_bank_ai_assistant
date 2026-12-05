@@ -47,10 +47,17 @@ class AgentState(EvidenceValidationState, total=False):
 ToolSelector = Callable[[str], Sequence[str]]
 SearchTool = Callable[[str], dict[str, Any]]
 AnswerGenerator = Callable[
-    [str, list[dict[str, Any]], list[dict[str, Any]]], dict[str, Any]
+    [str, list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]],
+    dict[str, Any],
 ]
 AnswerCorrector = Callable[
-    [str, list[str], list[dict[str, Any]], list[dict[str, Any]]],
+    [
+        str,
+        list[str],
+        list[dict[str, Any]],
+        list[dict[str, Any]],
+        list[dict[str, Any]],
+    ],
     dict[str, Any],
 ]
 ComplaintRecorder = Callable[[dict[str, Any]], dict[str, Any]]
@@ -208,6 +215,7 @@ def _draft_answer_node(services: AgentServices):
             str(state.get("question", "")),
             _records(state.get("evidence")),
             _records(state.get("graph_facts")),
+            _records(state.get("citations")),
         )
         if not isinstance(generated, dict):
             raise TypeError("Answer generator must return a dictionary.")
@@ -232,6 +240,7 @@ def _correct_answer_node(services: AgentServices):
             [str(item) for item in state.get("validation_feedback", [])],
             _records(state.get("evidence")),
             _records(state.get("graph_facts")),
+            _records(state.get("citations")),
         )
         if not isinstance(corrected, dict):
             raise TypeError("Answer corrector must return a dictionary.")
