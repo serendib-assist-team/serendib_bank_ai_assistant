@@ -8,13 +8,13 @@ developed independently.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from typing import Any, TypedDict
+from typing import Any
 
 from langgraph.graph import END, START, StateGraph
 
 from serendib_assistant.validation import (
-    EvidenceValidationState,
     REFUSAL_MESSAGE,
+    EvidenceValidationState,
     validate_answer_node,
 )
 
@@ -107,7 +107,9 @@ def _select_tools_node(services: AgentServices):
             return {
                 "tool_plan": [],
                 "error": "A non-empty question is required.",
-                "trace": _trace(state, "tool_selection_failed", reason="empty_question"),
+                "trace": _trace(
+                    state, "tool_selection_failed", reason="empty_question"
+                ),
             }
 
         requested = services.select_tools(question)
@@ -181,7 +183,8 @@ def _execute_tools_node(services: AgentServices):
                     raise ValueError("A complaint payload is required.")
                 if set(payload) != {"category", "description"}:
                     raise ValueError(
-                        "Synthetic complaints may contain only category and description."
+                        "Synthetic complaints may contain only category "
+                        "and description."
                     )
                 category = str(payload.get("category", "")).strip()
                 description = str(payload.get("description", "")).strip()
