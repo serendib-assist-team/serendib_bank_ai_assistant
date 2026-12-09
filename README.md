@@ -143,3 +143,18 @@ No class on Fri 25 Dec, Fri 15 Jan or Fri 22 Jan. The lecturer will announce any
 ## 9. Free tools named in the Brief
 
 Groq free tier or Ollama (language model), sentence-transformers (embeddings and reranking), rank_bm25, FAISS, Chroma or Qdrant (search), rdflib (knowledge graph, Turtle and SPARQL), LangGraph (agent), FastAPI with Streamlit or Gradio (application), RAGAS or our own metrics code (evaluation), Git and GitHub.
+
+
+## 10. Project design and implementation notes
+
+The charter is the short project proposal. Detailed implementation plans are kept separately to avoid repeating the same material:
+
+- [Project Charter](docs/PROJECT_CHARTER.md) — users, scope, sources, competency questions, tools, architecture and checkpoints.
+- [Deterministic Routing and Cache Design](docs/DETERMINISTIC_ROUTING_AND_CACHE.md) — when to use Python rules/calculations versus an LLM, and safe cache boundaries.
+- [Security and Privacy Design](docs/SECURITY_AND_PRIVACY.md) — session isolation, access checks, prompt-injection boundaries, action confirmation, logging and security tests.
+- [Document Ingestion and Provenance](docs/DATA_INGESTION_AND_PROVENANCE.md) — PDF/OCR validation, duplicate/version handling, table checks, chunk metadata and source provenance.
+- [Requirements Traceability](docs/REQUIREMENTS_TRACEABILITY.md) — R1–R9 mapped to implementation gaps and verification evidence.
+- [Agent Evidence Validation](docs/AGENT_EVIDENCE_VALIDATION.md) — deterministic claim/citation checks, correction and refusal behaviour.
+- [LangGraph Agent Workflow](docs/LANGGRAPH_AGENT_WORKFLOW.md) — current orchestration module and injected service contracts.
+
+**Important:** these documents distinguish existing repository components from planned work. A design description is not evidence that the feature is implemented, integrated or secure. Update the traceability matrix only after implementation and reproducible tests.
