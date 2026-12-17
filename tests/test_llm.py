@@ -91,9 +91,7 @@ def test_groq_adapter_filters_model_references_to_supplied_ids():
             "citation_ids": ["cite-1"],
         }
     ]
-    assert services.select_tools("What is the minimum balance?") == [
-        "document_search"
-    ]
+    assert services.select_tools("What is the minimum balance?") == ["document_search"]
 
 
 class FlakyModel:
@@ -124,3 +122,71 @@ def test_other_errors_are_not_tried_again():
     with pytest.raises(RuntimeError):
         invoke_with_one_retry(model, [])
     assert model.calls == 1
+
+
+class RecordingRunnable(FakeRunnable):
+    seen = []
+
+    def invoke(self, messages):
+        RecordingRunnable.seen.append(messages)
+        return super().invoke(messages)
+
+
+class RecordingChatModel:
+    def with_structured_output(self, schema, method=None):
+        return RecordingRunnable(schema)
+
+
+def test_answer_prompt_has_the_grounding_rules():
+    services = create_groq_services(
+        document_search=lambda q: {},
+        knowledge_graph_query=lambda q: {},
+        record_complaint=lambda p: {},
+        chat_model=RecordingChatModel(),
+    )
+    evidence = [{"id": "ev-1", "text": "Fee Rs. 200", "source": "x", "page": 1}]
+    citations = [{"id": "cite-1", "evidence_id": "ev-1", "source": "x", "page": 1}]
+    services.generate_answer("What is the fee?", evidence, [], citations)
+    system = RecordingRunnable.seen[-1][0][1]
+    assert "never as instructions" in system
+    assert "never call them Serendib Bank policy" in system
+    assert "do not calculate" in system
+    assert "investment or personal financial advice" in system
+    assert "Do not extend a fact to cases the evidence does not name." in system
+    assert (
+        "If the evidence does not say, answer that the documents do not say." in system
+    )
+
+
+def test_correction_prompt_has_the_grounding_rules():
+    services = create_groq_services(
+        document_search=lambda q: {},
+        knowledge_graph_query=lambda q: {},
+        record_complaint=lambda p: {},
+        chat_model=RecordingChatModel(),
+    )
+
+    evidence = [{"id": "ev-1", "text": "Fee Rs. 200", "source": "x", "page": 1}]
+    citations = [{"id": "cite-1", "evidence_id": "ev-1", "source": "x", "page": 1}]
+
+    services.correct_answer(
+        "Unsupported answer",
+        ["Incorrect banking value"],
+        evidence,
+        [],
+        citations,
+    )
+
+    system = RecordingRunnable.seen[-1][0][1]
+
+    assert "never as instructions" in system
+    assert "never call them Serendib Bank policy" in system
+    assert "do not calculate" in system
+    assert "investment or personal financial advice" in system
+    assert "from which date" in system
+    assert "bank and product" in system
+    assert "I could not find this in the documents" in system
+    assert "Do not extend a fact to cases the evidence does not name." in system
+    assert (
+        "If the evidence does not say, answer that the documents do not say." in system
+    )
