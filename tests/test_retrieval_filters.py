@@ -23,8 +23,12 @@ def test_institution_filter_ignores_case():
 
 def test_category_filter():
     allowed = SearchFilter(category="credit_card").allowed_ids(CHUNKS)
-    assert allowed == {"sbn-tariff-006", "sbn-tariff-007", "sbs-tariff-004",
-                       "sbs-tariff-005"}
+    assert allowed == {
+        "sbn-tariff-006",
+        "sbn-tariff-007",
+        "sbs-tariff-004",
+        "sbs-tariff-005",
+    }
 
 
 def test_date_range_leaves_out_the_old_schedule():
@@ -34,8 +38,9 @@ def test_date_range_leaves_out_the_old_schedule():
 
 
 def test_filters_combine():
-    search_filter = SearchFilter(institution="Sample Bank South", category="savings",
-                                 effective_to="2024-12-31")
+    search_filter = SearchFilter(
+        institution="Sample Bank South", category="savings", effective_to="2024-12-31"
+    )
     assert search_filter.allowed_ids(CHUNKS) == {"sbs-old-001"}
 
 

@@ -44,8 +44,9 @@ def test_build_then_search_finds_the_right_chunk(client, name):
 
 
 def test_small_batches_store_every_chunk(client, name):
-    index = DenseIndex.build(client, FakeEmbedder(), CHUNKS, collection_name=name,
-                             batch_size=5)
+    index = DenseIndex.build(
+        client, FakeEmbedder(), CHUNKS, collection_name=name, batch_size=5
+    )
     assert index.collection.count() == len(CHUNKS)
 
 
@@ -127,14 +128,23 @@ def test_build_index_script(monkeypatch, tmp_path, capsys):
 
     monkeypatch.setattr(script, "SentenceTransformerEmbedder", NamedFake)
     chroma_dir = tmp_path / "chroma"
-    code = script.main(["--chunks", str(SAMPLE), "--chroma-dir", str(chroma_dir),
-                        "--model", "fake-model"])
+    code = script.main(
+        [
+            "--chunks",
+            str(SAMPLE),
+            "--chroma-dir",
+            str(chroma_dir),
+            "--model",
+            "fake-model",
+        ]
+    )
     assert code == 0
     assert "Indexed 24 chunks" in capsys.readouterr().out
     assert chroma_dir.exists()
 
-    missing = script.main(["--chunks", str(tmp_path / "none.jsonl"),
-                           "--chroma-dir", str(chroma_dir)])
+    missing = script.main(
+        ["--chunks", str(tmp_path / "none.jsonl"), "--chroma-dir", str(chroma_dir)]
+    )
     assert missing == 1
     assert "not found" in capsys.readouterr().err
 
@@ -155,11 +165,18 @@ def test_build_index_warns_about_long_chunks(monkeypatch, tmp_path, capsys):
 
     monkeypatch.setattr(script, "SentenceTransformerEmbedder", NamedFake)
     long_text = " ".join(["fee"] * 300)
-    chunk = {"chunk_id": "long-1", "document_id": "d", "text": long_text, "title": "T",
-             "publisher": "P", "source_url": "https://example.org/t"}
+    chunk = {
+        "chunk_id": "long-1",
+        "document_id": "d",
+        "text": long_text,
+        "title": "T",
+        "publisher": "P",
+        "source_url": "https://example.org/t",
+    }
     path = tmp_path / "long.jsonl"
     path.write_text(json.dumps(chunk) + "\n", encoding="utf-8")
-    code = script.main(["--chunks", str(path), "--chroma-dir", str(tmp_path / "c"),
-                        "--model", "fake"])
+    code = script.main(
+        ["--chunks", str(path), "--chroma-dir", str(tmp_path / "c"), "--model", "fake"]
+    )
     assert code == 0
     assert "1 of 1 chunks have more than 180 words" in capsys.readouterr().err

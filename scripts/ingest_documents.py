@@ -48,12 +48,16 @@ REQUIRED_REGISTER_FIELDS = {
     "format",
     "licence_or_terms",
     "permission_status",
+    "document_status",
+    "sha256",
+    "approval_status",
+    "validation_status",
 }
 
 SESSION = requests.Session()
-SESSION.headers.update({
-    "User-Agent": "SerendibBankAcademicResearch/1.0 (document ingestion)"
-})
+SESSION.headers.update(
+    {"User-Agent": "SerendibBankAcademicResearch/1.0 (document ingestion)"}
+)
 
 
 def clean_text(value: str) -> str:
@@ -64,26 +68,46 @@ def clean_text(value: str) -> str:
 
 
 def sha256_file(path: Path) -> str:
+    """Calculate the SHA-256 digest of a file."""
     digest = hashlib.sha256()
+
     with path.open("rb") as handle:
         for block in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(block)
+
     return digest.hexdigest()
 
 
 def sha256_bytes(content: bytes) -> str:
+    """Calculate the SHA-256 digest of bytes."""
     return hashlib.sha256(content).hexdigest()
 
 
+def validate_sha256(value: str) -> str:
+    """Validate and normalize a registered SHA-256 digest."""
+    digest = (value or "").strip().casefold()
+
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise ValueError(
+            "Registered SHA-256 must contain exactly 64 hexadecimal characters."
+        )
+
+    return digest
+
+
 def write_jsonl(path: Path, records: list[dict[str, Any]]) -> None:
+    """Write records to a JSON Lines file."""
     path.parent.mkdir(parents=True, exist_ok=True)
+
     with path.open("w", encoding="utf-8") as handle:
         for record in records:
             handle.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
 def valid_date(value: str, field: str, document_id: str) -> str:
+    """Validate an optional ISO-format date."""
     value = (value or "").strip()
+
     if not value:
         return ""
 
@@ -96,6 +120,7 @@ def valid_date(value: str, field: str, document_id: str) -> str:
 
 
 def read_register() -> list[dict[str, str]]:
+    """Read and validate the document source register."""
     if not REGISTER.is_file():
         raise FileNotFoundError(f"Source register not found: {REGISTER}")
 
@@ -106,13 +131,15 @@ def read_register() -> list[dict[str, str]]:
 
         if missing:
             raise ValueError(
-                "Source register is missing columns: "
-                + ", ".join(sorted(missing))
+                "Source register is missing columns: " + ", ".join(sorted(missing))
             )
 
         rows = list(reader)
 
     ids = [row["document_id"].strip() for row in rows]
+
+    if any(not document_id for document_id in ids):
+        raise ValueError("Blank document_id found in source register.")
 
     if len(ids) != len(set(ids)):
         raise ValueError("Duplicate document_id found in source register.")
@@ -127,20 +154,18 @@ def find_pdf(row: dict[str, str]) -> Path:
     if local_path:
         path = (ROOT / local_path).resolve()
 
+        if not path.is_relative_to(ROOT):
+            raise ValueError("Registered local_path must remain inside the repository.")
+
         if not path.is_file():
-            raise FileNotFoundError(
-                f"Registered local_path not found: {path}"
-            )
+            raise FileNotFoundError(f"Registered local_path not found: {path}")
 
         return path
 
     title = row["document_title"].strip().lower()
     candidates = list(RAW_DIR.rglob("*.pdf"))
 
-    matches = [
-        path for path in candidates
-        if path.stem.lower() == title
-    ]
+    matches = [path for path in candidates if path.stem.lower() == title]
 
     if len(matches) != 1:
         raise FileNotFoundError(
@@ -152,6 +177,7 @@ def find_pdf(row: dict[str, str]) -> Path:
 
 
 def split_words(text: str) -> list[str]:
+    """Split text into overlapping word-based chunks."""
     words = text.split()
 
     if not words:
@@ -183,10 +209,16 @@ def make_chunk(
     extraction_method: str = "native_text",
     validation_status: str | None = None,
 ) -> dict[str, Any]:
-
+    """Build a chunk with source and review metadata."""
     document_id = row["document_id"].strip()
     location = f"p{page}" if page else "web"
     chunk_id = f"{document_id}-{location}-c{chunk_number:03d}"
+
+    chunk_validation = (
+        validation_status
+        if validation_status is not None
+        else row.get("validation_status", "pending_review")
+    )
 
     return {
         "chunk_id": chunk_id,
@@ -218,13 +250,9 @@ def make_chunk(
         "version": row.get("version", "").strip(),
         "extraction_method": extraction_method,
         "extraction_status": "extracted",
-        "validation_status": (
-            validation_status
-            or row.get("validation_status", "pending_review").strip()
-            or "pending_review"
-        ),
+        "validation_status": (chunk_validation or "pending_review").strip().casefold(),
         "approval_status": (
-            row.get("approval_status", "pending").strip() or "pending"
+            row.get("approval_status", "pending").strip().casefold() or "pending"
         ),
     }
 
@@ -232,19 +260,19 @@ def make_chunk(
 def extract_pdf(
     row: dict[str, str],
 ) -> tuple[list[dict[str, Any]], str, list[str]]:
-
+    """Extract text and tables from a PDF, using OCR when necessary."""
     path = find_pdf(row)
 
     if path.stat().st_size == 0:
         raise ValueError("PDF file is empty.")
 
-    if path.read_bytes()[:5] != b"%PDF-":
-        raise ValueError("File does not have a valid PDF signature.")
+    with path.open("rb") as handle:
+        if handle.read(5) != b"%PDF-":
+            raise ValueError("File does not have a valid PDF signature.")
 
     digest = sha256_file(path)
 
     with fitz.open(path) as document:
-
         if document.is_encrypted:
             raise ValueError("Encrypted PDF requires review.")
 
@@ -256,13 +284,12 @@ def extract_pdf(
         warnings = []
 
         for page_index, page in enumerate(document):
-
             page_number = page_index + 1
             text = clean_text(page.get_text("text"))
 
             extraction_method = "native_text"
             validation_status = (
-                row.get("validation_status", "pending_review").strip()
+                row.get("validation_status", "pending_review").strip().casefold()
                 or "pending_review"
             )
 
@@ -272,9 +299,7 @@ def extract_pdf(
                     import pytesseract
                     from PIL import Image
 
-                    tesseract_cmd = os.environ.get(
-                        "TESSERACT_CMD", ""
-                    )
+                    tesseract_cmd = os.environ.get("TESSERACT_CMD", "")
 
                     if not tesseract_cmd:
                         default_tesseract = Path(
@@ -285,9 +310,7 @@ def extract_pdf(
                             tesseract_cmd = str(default_tesseract)
 
                     if tesseract_cmd:
-                        pytesseract.pytesseract.tesseract_cmd = (
-                            tesseract_cmd
-                        )
+                        pytesseract.pytesseract.tesseract_cmd = tesseract_cmd
 
                     pix = page.get_pixmap(
                         matrix=fitz.Matrix(2, 2),
@@ -314,8 +337,7 @@ def extract_pdf(
 
                 if not text:
                     raise ValueError(
-                        f"Page {page_number} has no extractable text "
-                        "after OCR."
+                        f"Page {page_number} has no extractable text after OCR."
                     )
 
                 extraction_method = "tesseract_ocr"
@@ -326,7 +348,7 @@ def extract_pdf(
                     f"Page {page_number} contains replacement characters."
                 )
 
-            # Extract tables and report failures without hiding them.
+            # Extract tables and mark the page for review if extraction fails.
             try:
                 tables = page.find_tables()
 
@@ -346,6 +368,7 @@ def extract_pdf(
                 warnings.append(
                     f"Page {page_number} table extraction failed: {exc}"
                 )
+                validation_status = "needs_review"
 
             for piece in split_words(text):
                 chunk_number += 1
@@ -362,13 +385,16 @@ def extract_pdf(
                     )
                 )
 
+        if not result:
+            raise ValueError("No usable text found in PDF.")
+
         return result, digest, warnings
 
 
 def extract_html(
     row: dict[str, str],
 ) -> tuple[list[dict[str, Any]], str, list[str]]:
-
+    """Extract readable text from an HTML source."""
     url = row["source_url"].strip()
 
     if not url.startswith(("https://", "http://")):
@@ -377,9 +403,7 @@ def extract_html(
     response = SESSION.get(url, timeout=TIMEOUT)
     response.raise_for_status()
 
-    if "text/html" not in response.headers.get(
-        "Content-Type", ""
-    ).lower():
+    if "text/html" not in response.headers.get("Content-Type", "").lower():
         raise ValueError("Expected HTML content.")
 
     soup = BeautifulSoup(response.text, "html.parser")
@@ -395,14 +419,9 @@ def extract_html(
     chunk_number = 0
     warnings = []
 
-    current_heading = (
-        clean_text(soup.title.get_text(" "))
-        if soup.title
-        else ""
-    )
+    current_heading = clean_text(soup.title.get_text(" ")) if soup.title else ""
 
     for element in main.find_all(["h1", "h2", "h3", "p", "li"]):
-
         text = clean_text(element.get_text(" ", strip=True))
 
         if not text:
@@ -428,13 +447,13 @@ def extract_html(
     if not result:
         raise ValueError("No usable text found in HTML page.")
 
-    digest = hashlib.sha256(response.content).hexdigest()
+    digest = sha256_bytes(response.content)
 
     return result, digest, warnings
 
 
 def main() -> int:
-
+    """Run document ingestion with approval and integrity checks."""
     print("Serendib document ingestion")
     print(f"Repository: {ROOT}")
 
@@ -448,10 +467,9 @@ def main() -> int:
     seen_chunk_ids: set[str] = set()
 
     for row in rows:
-
         document_id = row["document_id"].strip()
-        permission = row["permission_status"].strip().lower()
-        status = row.get("document_status", "").strip().lower()
+        permission = row["permission_status"].strip().casefold()
+        status = row.get("document_status", "").strip().casefold()
 
         if permission != "reuse permitted":
             report.append(
@@ -467,22 +485,52 @@ def main() -> int:
             )
             continue
 
+        approval = row.get("approval_status", "").strip().casefold()
+
+        if approval != "approved":
+            report.append(
+                f"SKIPPED {document_id}: approval_status must be "
+                f"'approved'; found {approval or 'blank'}."
+            )
+            continue
+
+        validation = row.get("validation_status", "").strip().casefold()
+
+        if validation != "validated":
+            report.append(
+                f"SKIPPED {document_id}: validation_status must be "
+                f"'validated'; found {validation or 'blank'}."
+            )
+            continue
+
         try:
-            fmt = row["format"].strip().lower()
+            fmt = row["format"].strip().casefold()
+            registered_digest = validate_sha256(row.get("sha256", ""))
 
             if fmt == "pdf":
+                document_path = find_pdf(row)
+                actual_digest = sha256_file(document_path)
+
+                if registered_digest != actual_digest:
+                    raise ValueError(
+                        "Registered SHA-256 does not match current PDF."
+                    )
+
                 chunks, digest, warnings = extract_pdf(row)
 
             elif fmt in ("html", "web"):
                 chunks, digest, warnings = extract_html(row)
 
+                if registered_digest != digest.casefold():
+                    raise ValueError(
+                        "Registered SHA-256 does not match current HTML."
+                    )
+
             else:
                 raise ValueError(f"Unsupported format: {fmt!r}")
 
             for warning in warnings:
-                report.append(
-                    f"WARNING {document_id}: {warning}"
-                )
+                report.append(f"WARNING {document_id}: {warning}")
 
             if digest in seen_hashes:
                 raise ValueError(
@@ -490,34 +538,28 @@ def main() -> int:
                     "review document version before indexing."
                 )
 
-            for chunk in chunks:
-                if chunk["chunk_id"] in seen_chunk_ids:
-                    raise ValueError(
-                        f"Duplicate chunk ID: {chunk['chunk_id']}"
-                    )
+            duplicate_chunk = next(
+                (
+                    chunk["chunk_id"]
+                    for chunk in chunks
+                    if chunk["chunk_id"] in seen_chunk_ids
+                ),
+                None,
+            )
+
+            if duplicate_chunk:
+                raise ValueError(f"Duplicate chunk ID: {duplicate_chunk}")
 
             # Extraction alone never grants approval to index.
-            register_validation = (
-                row.get("validation_status", "").strip().lower()
-            )
-            register_approval = (
-                row.get("approval_status", "").strip().lower()
-            )
-
-            if (
-                register_validation not in ("validated", "accepted")
-                or register_approval not in ("approved", "accepted")
-            ):
+            if validation != "validated" or approval != "approved":
                 report.append(
                     f"NEEDS_REVIEW {document_id}: extraction completed, "
-                    "but validation_status must be 'validated' and "
-                    "approval_status must be 'approved' before indexing."
+                    "but validation and approval are required before indexing."
                 )
                 continue
 
             if any(
-                chunk["validation_status"].strip().lower()
-                not in ("validated", "accepted")
+                chunk["validation_status"].strip().casefold() != "validated"
                 for chunk in chunks
             ):
                 report.append(
@@ -527,13 +569,11 @@ def main() -> int:
                 continue
 
             if any(
-                chunk["approval_status"].strip().lower()
-                not in ("approved", "accepted")
+                chunk["approval_status"].strip().casefold() != "approved"
                 for chunk in chunks
             ):
                 report.append(
-                    f"NEEDS_REVIEW {document_id}: one or more chunks "
-                    "are not approved."
+                    f"NEEDS_REVIEW {document_id}: one or more chunks are not approved."
                 )
                 continue
 
@@ -544,14 +584,11 @@ def main() -> int:
             accepted_chunks.extend(chunks)
 
             report.append(
-                f"ACCEPTED {document_id}: {len(chunks)} chunks, "
-                f"{row['format']}."
+                f"ACCEPTED {document_id}: {len(chunks)} chunks, {row['format']}."
             )
 
         except Exception as exc:
-            report.append(
-                f"NEEDS_REVIEW {document_id}: {exc}"
-            )
+            report.append(f"NEEDS_REVIEW {document_id}: {exc}")
 
     # Write only explicitly approved and validated content.
     temporary_file = OUTPUT_FILE.with_suffix(".jsonl.tmp")
@@ -564,7 +601,7 @@ def main() -> int:
     report.append(f"Approved chunks written: {len(accepted_chunks)}")
     report.append(f"Output: {OUTPUT_FILE.relative_to(ROOT)}")
     report.append(
-        "Note: scanned PDFs, uncertain tables and unresolved metadata "
+        "Note: scanned PDFs, failed table extraction and unresolved metadata "
         "require manual review."
     )
 

@@ -157,8 +157,18 @@ def write_results(
     """One row per (version, question): what came back and where the gold was."""
     with Path(path).open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["version", "type", "question", "gold_chunk_ids",
-                         f"top_{k}", "found_in_top_k", "gold_rank", "ms"])
+        writer.writerow(
+            [
+                "version",
+                "type",
+                "question",
+                "gold_chunk_ids",
+                f"top_{k}",
+                "found_in_top_k",
+                "gold_rank",
+                "ms",
+            ]
+        )
         for name, results in all_results.items():
             for r in results:
                 gold = r.case.gold
@@ -166,34 +176,42 @@ def write_results(
                 found = ""
                 if gold:
                     found = "yes" if set(r.ranked[:k]) & gold else "no"
-                writer.writerow([
-                    name,
-                    r.case.type,
-                    r.case.question,
-                    ";".join(sorted(gold)),
-                    ";".join(r.ranked[:k]),
-                    found,
-                    round(1 / rr) if rr else "",
-                    round(r.seconds * 1000, 1),
-                ])
+                writer.writerow(
+                    [
+                        name,
+                        r.case.type,
+                        r.case.question,
+                        ";".join(sorted(gold)),
+                        ";".join(r.ranked[:k]),
+                        found,
+                        round(1 / rr) if rr else "",
+                        round(r.seconds * 1000, 1),
+                    ]
+                )
 
 
 def print_report(all_results: Mapping[str, list[CaseResult]], k: int = 5) -> None:
     first = next(iter(all_results.values()))
     with_gold = sum(1 for r in first if r.case.gold)
     print(f"\n{len(first)} questions ({with_gold} with a gold chunk), k = {k}\n")
-    print(f"{'Version':<24}{'Recall@' + str(k):>10}{'MRR':>8}{'Ctx prec':>10}"
-          f"{'Found':>10}{'Median ms':>11}{'p95 ms':>9}")
+    print(
+        f"{'Version':<24}{'Recall@' + str(k):>10}{'MRR':>8}{'Ctx prec':>10}"
+        f"{'Found':>10}{'Median ms':>11}{'p95 ms':>9}"
+    )
     for name, results in all_results.items():
         s = score(results, k)
         median, p95 = timing_ms(results)
         if s is None:
-            print(f"{name:<24}{'-':>10}{'-':>8}{'-':>10}{'-':>10}"
-                  f"{median:>11.1f}{p95:>9.1f}")
+            print(
+                f"{name:<24}{'-':>10}{'-':>8}{'-':>10}{'-':>10}"
+                f"{median:>11.1f}{p95:>9.1f}"
+            )
             continue
         found = f"{s.found} of {s.questions}"
-        print(f"{name:<24}{s.recall_at_k:>10.3f}{s.mrr:>8.3f}"
-              f"{s.context_precision:>10.3f}{found:>10}{median:>11.1f}{p95:>9.1f}")
+        print(
+            f"{name:<24}{s.recall_at_k:>10.3f}{s.mrr:>8.3f}"
+            f"{s.context_precision:>10.3f}{found:>10}{median:>11.1f}{p95:>9.1f}"
+        )
 
     final_name = list(all_results)[-1]
     print(f"\nBy question type ({final_name}):")
@@ -203,11 +221,13 @@ def print_report(all_results: Mapping[str, list[CaseResult]], k: int = 5) -> Non
             continue
         s = score(subset, k)
         if s is None:
-            print(f"  {case_type:<13} {len(subset)} questions, no gold chunk "
-                  "(not scored)")
+            print(
+                f"  {case_type:<13} {len(subset)} questions, no gold chunk (not scored)"
+            )
         else:
-            print(f"  {case_type:<13} found {s.found} of {s.questions}, "
-                  f"MRR {s.mrr:.3f}")
+            print(
+                f"  {case_type:<13} found {s.found} of {s.questions}, MRR {s.mrr:.3f}"
+            )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -215,10 +235,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Evaluate the hybrid search.")
     parser.add_argument("--questions", required=True, help="CSV test set")
     parser.add_argument("--k", type=int, default=5)
-    parser.add_argument("--dense-weight", type=float,
-                        help="weighted RRF: dense gets this, BM25 gets 1 minus this")
-    parser.add_argument("--remove-stopwords", action="store_true",
-                        help="remove common words before BM25")
+    parser.add_argument(
+        "--dense-weight",
+        type=float,
+        help="weighted RRF: dense gets this, BM25 gets 1 minus this",
+    )
+    parser.add_argument(
+        "--remove-stopwords",
+        action="store_true",
+        help="remove common words before BM25",
+    )
     parser.add_argument("--out", help="save every question's result to this CSV")
     args = parser.parse_args(argv)
 
@@ -229,8 +255,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.dense_weight is not None:
         if not 0 <= args.dense_weight <= 1:
             parser.error("--dense-weight must be between 0 and 1")
-        settings = RetrievalSettings(bm25_weight=1 - args.dense_weight,
-                                     dense_weight=args.dense_weight)
+        settings = RetrievalSettings(
+            bm25_weight=1 - args.dense_weight, dense_weight=args.dense_weight
+        )
 
     full = build_retriever(config, settings)
     full.warm_up()  # load both models before timing, so the times are fair

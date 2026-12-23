@@ -89,6 +89,4 @@ def test_groq_adapter_filters_model_references_to_supplied_ids():
             "citation_ids": ["cite-1"],
         }
     ]
-    assert services.select_tools("What is the minimum balance?") == [
-        "document_search"
-    ]
+    assert services.select_tools("What is the minimum balance?") == ["document_search"]

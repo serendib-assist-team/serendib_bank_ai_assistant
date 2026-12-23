@@ -54,13 +54,9 @@ def _clean_answer(
     citations: list[dict[str, Any]],
 ) -> dict[str, Any]:
     parsed = _model_dump(StructuredAnswer, value)
-    evidence_ids = {
-        str(item["id"]) for item in evidence if item.get("id") is not None
-    }
+    evidence_ids = {str(item["id"]) for item in evidence if item.get("id") is not None}
     citation_by_id = {
-        str(item["id"]): item
-        for item in citations
-        if item.get("id") is not None
+        str(item["id"]): item for item in citations if item.get("id") is not None
     }
 
     claims: list[dict[str, Any]] = []
@@ -72,8 +68,7 @@ def _clean_answer(
             item
             for item in claim["citation_ids"]
             if item in citation_by_id
-            and str(citation_by_id[item].get("evidence_id", ""))
-            in valid_evidence_ids
+            and str(citation_by_id[item].get("evidence_id", "")) in valid_evidence_ids
         ]
         claims.append(
             {
@@ -106,9 +101,7 @@ def create_groq_services(
 
     if chat_model is None:
         if not resolved_key:
-            raise ValueError(
-                "GROQ_API_KEY is missing. Add it to your local .env file."
-            )
+            raise ValueError("GROQ_API_KEY is missing. Add it to your local .env file.")
         from langchain_groq import ChatGroq
 
         chat_model = ChatGroq(
@@ -133,9 +126,7 @@ def create_groq_services(
             "is an information request, not permission to record one. "
             "Never select any other tool. Return no more than three tools."
         )
-        raw = tool_selector.invoke(
-            [("system", prompt), ("human", question)]
-        )
+        raw = tool_selector.invoke([("system", prompt), ("human", question)])
         return _model_dump(ToolSelection, raw)["tools"]
 
     def generate_answer(

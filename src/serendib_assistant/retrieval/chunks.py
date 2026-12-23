@@ -144,9 +144,7 @@ def chunk_from_dict(data: Any, where: str = "chunk") -> Chunk:
         publication_date=_clean_date(
             data.get("publication_date"), "publication_date", where
         ),
-        effective_date=_clean_date(
-            data.get("effective_date"), "effective_date", where
-        ),
+        effective_date=_clean_date(data.get("effective_date"), "effective_date", where),
         source_format=_clean_text(data.get("format")),
     )
 
@@ -210,20 +208,34 @@ def check_chunks(chunks: list[Chunk]) -> list[str]:
         return sum(1 for c in chunks if test(c))
 
     checks = [
-        (count(lambda c: c.source_format == "pdf" and c.page is None),
-         "PDF chunks have no page number (citations need it)"),
-        (count(lambda c: c.source_format == "html" and not c.section),
-         "web-page chunks have no section heading (citations need it)"),
-        (count(lambda c: c.source_format not in ("pdf", "html")),
-         'chunks have no format, or a format other than "pdf" or "html"'),
-        (count(lambda c: not c.category),
-         "chunks have no category (the category filter cannot find them)"),
-        (count(lambda c: c.category and c.category not in CATEGORIES),
-         f"chunks have a category outside the agreed list {', '.join(CATEGORIES)}"),
-        (count(lambda c: not c.institution),
-         "chunks have no institution (the institution filter cannot find them)"),
-        (count(lambda c: len(tokenize(c.text)) < 0.5 * len(c.text.split())),
-         "chunks are mostly not English letters or numbers "
-         "(Sinhala, Tamil or garbled text: keyword search cannot read them)"),
+        (
+            count(lambda c: c.source_format == "pdf" and c.page is None),
+            "PDF chunks have no page number (citations need it)",
+        ),
+        (
+            count(lambda c: c.source_format == "html" and not c.section),
+            "web-page chunks have no section heading (citations need it)",
+        ),
+        (
+            count(lambda c: c.source_format not in ("pdf", "html")),
+            'chunks have no format, or a format other than "pdf" or "html"',
+        ),
+        (
+            count(lambda c: not c.category),
+            "chunks have no category (the category filter cannot find them)",
+        ),
+        (
+            count(lambda c: c.category and c.category not in CATEGORIES),
+            f"chunks have a category outside the agreed list {', '.join(CATEGORIES)}",
+        ),
+        (
+            count(lambda c: not c.institution),
+            "chunks have no institution (the institution filter cannot find them)",
+        ),
+        (
+            count(lambda c: len(tokenize(c.text)) < 0.5 * len(c.text.split())),
+            "chunks are mostly not English letters or numbers "
+            "(Sinhala, Tamil or garbled text: keyword search cannot read them)",
+        ),
     ]
     return [f"{n} of {len(chunks)} {message}" for n, message in checks if n]

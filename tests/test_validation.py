@@ -4,23 +4,29 @@ from serendib_assistant.validation import REFUSAL_MESSAGE, validate_answer_node
 def valid_state():
     return {
         "answer": "The account has a minimum balance of LKR 1,000.",
-        "claims": [{
-            "text": "The account has a minimum balance of LKR 1,000.",
-            "evidence_ids": ["ev-1"],
-            "citation_ids": ["cit-1"],
-        }],
-        "evidence": [{
-            "id": "ev-1",
-            "text": "The minimum balance required for this account is LKR 1,000.",
-            "source": "Product factsheet",
-            "page": 2,
-        }],
-        "citations": [{
-            "id": "cit-1",
-            "evidence_id": "ev-1",
-            "source": "Product factsheet",
-            "page": 2,
-        }],
+        "claims": [
+            {
+                "text": "The account has a minimum balance of LKR 1,000.",
+                "evidence_ids": ["ev-1"],
+                "citation_ids": ["cit-1"],
+            }
+        ],
+        "evidence": [
+            {
+                "id": "ev-1",
+                "text": "The minimum balance required for this account is LKR 1,000.",
+                "source": "Product factsheet",
+                "page": 2,
+            }
+        ],
+        "citations": [
+            {
+                "id": "cit-1",
+                "evidence_id": "ev-1",
+                "source": "Product factsheet",
+                "page": 2,
+            }
+        ],
     }
 
 
@@ -75,8 +81,7 @@ def test_mismatched_citation_page_is_flagged():
     state["citations"][0]["page"] = 9
     result = validate_answer_node(state)
     assert any(
-        issue["category"] == "invalid_citation"
-        for issue in result["validation_issues"]
+        issue["category"] == "invalid_citation" for issue in result["validation_issues"]
     )
     assert result["penalty_score"] == 8
 

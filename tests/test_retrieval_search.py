@@ -82,8 +82,9 @@ def test_settings_are_checked():
         RetrievalSettings(final_top_k=0)
     with pytest.raises(ValueError):
         RetrievalSettings(fused_top_k=3, final_top_k=5)
-    small = HybridRetriever(CHUNKS, BM25Index(CHUNKS),
-                            settings=RetrievalSettings(final_top_k=2))
+    small = HybridRetriever(
+        CHUNKS, BM25Index(CHUNKS), settings=RetrievalSettings(final_top_k=2)
+    )
     assert len(small.retrieve("credit card fee")) == 2
 
 
@@ -118,8 +119,13 @@ def test_tool_output_passes_the_projects_validator(retriever):
     claim = "The classic credit card late payment fee is LKR 1,200."
     state = {
         "answer": claim,
-        "claims": [{"text": claim, "evidence_ids": [top["id"]],
-                    "citation_ids": [f"cite-{top['id']}"]}],
+        "claims": [
+            {
+                "text": claim,
+                "evidence_ids": [top["id"]],
+                "citation_ids": [f"cite-{top['id']}"],
+            }
+        ],
         "evidence": result["evidence"],
         "citations": result["citations"],
     }
@@ -153,8 +159,11 @@ def test_real_reranker_calls_cross_encoder_correctly(monkeypatch):
             seen["pairs"] = pairs
             return [0.5 for _ in pairs]
 
-    monkeypatch.setitem(sys.modules, "sentence_transformers",
-                        types.SimpleNamespace(CrossEncoder=FakeCrossEncoder))
+    monkeypatch.setitem(
+        sys.modules,
+        "sentence_transformers",
+        types.SimpleNamespace(CrossEncoder=FakeCrossEncoder),
+    )
     reranker = CrossEncoderReranker("some/cross-encoder")
     assert reranker.score("q", ["a", "b"]) == [0.5, 0.5]
     assert seen["pairs"] == [("q", "a"), ("q", "b")]
@@ -172,11 +181,15 @@ def test_create_document_search_from_settings(monkeypatch, tmp_path):
             super().__init__()
             self.model_name = model_name
 
-    config = RetrievalConfig(chunks_path=str(SAMPLE),
-                             chroma_dir=str(tmp_path / "chroma"),
-                             embedding_model="fake-embed", reranker_model="fake-rank")
-    DenseIndex.build(service.open_chroma(config.chroma_dir),
-                     NamedEmbedder("fake-embed"), CHUNKS)
+    config = RetrievalConfig(
+        chunks_path=str(SAMPLE),
+        chroma_dir=str(tmp_path / "chroma"),
+        embedding_model="fake-embed",
+        reranker_model="fake-rank",
+    )
+    DenseIndex.build(
+        service.open_chroma(config.chroma_dir), NamedEmbedder("fake-embed"), CHUNKS
+    )
     monkeypatch.setattr(service, "SentenceTransformerEmbedder", NamedEmbedder)
     monkeypatch.setattr(service, "CrossEncoderReranker", NamedReranker)
 
@@ -211,8 +224,11 @@ def test_evaluate_script_compares_three_versions(retriever, tmp_path, capsys):
     script = _load_script("evaluate_retrieval")
     cases = script.load_cases(SAMPLE_TESTS, set(retriever.chunks_by_id))
     all_results = script.compare(script.variants(retriever), cases)
-    assert list(all_results) == ["BM25 only", "BM25 + dense (RRF)",
-                                 "BM25 + dense + rerank"]
+    assert list(all_results) == [
+        "BM25 only",
+        "BM25 + dense (RRF)",
+        "BM25 + dense + rerank",
+    ]
     for results in all_results.values():
         scores = script.score(results)
         assert scores.questions == 8  # 10 cases minus unanswerable and tool
@@ -247,8 +263,9 @@ def test_evaluate_script_compares_three_versions(retriever, tmp_path, capsys):
 def test_evaluate_script_rejects_bad_rows(tmp_path, row, message):
     script = _load_script("evaluate_retrieval")
     csv_path = tmp_path / "q.csv"
-    csv_path.write_text("question,type,reference_answer,gold_chunk_ids\n" + row + "\n",
-                        encoding="utf-8")
+    csv_path.write_text(
+        "question,type,reference_answer,gold_chunk_ids\n" + row + "\n", encoding="utf-8"
+    )
     with pytest.raises(ValueError, match=message):
         script.load_cases(csv_path, {"real-id"})
 
@@ -262,9 +279,12 @@ def test_evaluate_script_needs_all_columns(tmp_path):
 
 
 def test_weighted_settings_change_fusion(dense):
-    bm25_heavy = HybridRetriever(CHUNKS, BM25Index(CHUNKS), dense,
-                                 settings=RetrievalSettings(bm25_weight=1.0,
-                                                            dense_weight=0.0))
+    bm25_heavy = HybridRetriever(
+        CHUNKS,
+        BM25Index(CHUNKS),
+        dense,
+        settings=RetrievalSettings(bm25_weight=1.0, dense_weight=0.0),
+    )
     results = bm25_heavy.retrieve("late payment fee")
     assert all(r.bm25_rank is not None for r in results)
     with pytest.raises(ValueError):

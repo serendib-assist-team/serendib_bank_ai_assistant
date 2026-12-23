@@ -1,3 +1,4 @@
+
 # Secrets - never commit
 .env
 *.key
@@ -10,10 +11,11 @@ venv/
 .ipynb_checkpoints/
 .pytest_cache/
 
-# Local data and stores (keep the download scripts and source register, not the raw files)
+# Local data and stores
 data/raw/
 data/processed/
 chroma_db/
+chroma_db_checkpoint1/
 *.faiss
 *.sqlite
 *.db
@@ -21,6 +23,10 @@ chroma_db/
 # Local models and caches
 models/
 .cache/
+
+# Node.js generated dependencies and builds
+node_modules/
+frontend/dist/
 
 # Streamlit local secrets
 .streamlit/secrets.toml

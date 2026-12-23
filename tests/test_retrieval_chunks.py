@@ -49,8 +49,9 @@ def test_html_chunks_have_no_page():
     assert chunks["sbn-loan-001"].section == "Eligibility"
 
 
-@pytest.mark.parametrize("field", ["chunk_id", "document_id", "text", "title",
-                                   "publisher", "source_url"])
+@pytest.mark.parametrize(
+    "field", ["chunk_id", "document_id", "text", "title", "publisher", "source_url"]
+)
 def test_missing_required_field_is_rejected(field):
     with pytest.raises(ChunkFileError, match=field):
         chunk_from_dict(good_chunk(**{field: "  "}))
@@ -67,8 +68,9 @@ def test_page_as_text_is_accepted_but_not_words():
         chunk_from_dict(good_chunk(page="\u00b2"))
 
 
-@pytest.mark.parametrize("bad", ["01/03/2026", "20261215", "2026-02-30", 20261215,
-                                 "2026-1-5"])
+@pytest.mark.parametrize(
+    "bad", ["01/03/2026", "20261215", "2026-02-30", 20261215, "2026-1-5"]
+)
 def test_bad_date_is_rejected(bad):
     with pytest.raises(ChunkFileError, match="effective_date"):
         chunk_from_dict(good_chunk(effective_date=bad))
@@ -113,10 +115,22 @@ def test_check_chunks_reports_each_problem():
     chunks = [
         chunk_from_dict(good_chunk(chunk_id="a", format="pdf")),  # no page
         chunk_from_dict(good_chunk(chunk_id="b", format="html")),  # no section
-        chunk_from_dict(good_chunk(chunk_id="c", category="credit card",
-                                   institution="X", format="pdf", page=1)),
-        chunk_from_dict(good_chunk(chunk_id="d", text="\u0db6\u0dd0\u0d82\u0d9a\u0dd4 "
-                                   "\u0d9c\u0dcf\u0dc3\u0dca\u0dad\u0dd4 fee")),
+        chunk_from_dict(
+            good_chunk(
+                chunk_id="c",
+                category="credit card",
+                institution="X",
+                format="pdf",
+                page=1,
+            )
+        ),
+        chunk_from_dict(
+            good_chunk(
+                chunk_id="d",
+                text="\u0db6\u0dd0\u0d82\u0d9a\u0dd4 "
+                "\u0d9c\u0dcf\u0dc3\u0dca\u0dad\u0dd4 fee",
+            )
+        ),
     ]
     report = " | ".join(check_chunks(chunks))
     assert "1 of 4 PDF chunks have no page number" in report

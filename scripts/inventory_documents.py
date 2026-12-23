@@ -10,10 +10,24 @@ SOURCE_DIR = ROOT / "data/raw/serendib_documents"
 REGISTER = ROOT / "data/source_register/source_register.csv"
 
 BASE_FIELDS = [
-    "document_id", "institution", "publisher", "document_title",
-    "source_url", "publication_date", "effective_date", "collection_date",
-    "format", "licence_or_terms", "permission_status", "notes",
-    "local_path", "category", "document_status", "version",
+    "document_id",
+    "institution",
+    "publisher",
+    "document_title",
+    "source_url",
+    "publication_date",
+    "effective_date",
+    "collection_date",
+    "format",
+    "licence_or_terms",
+    "permission_status",
+    "notes",
+    "local_path",
+    "category",
+    "document_status",
+    "version",
+    "approval_status",
+    "validation_status",
 ]
 
 INVENTORY_FIELDS = ["page_count", "file_size_bytes", "sha256"]
@@ -34,7 +48,8 @@ def main():
         return 1
 
     pdf_files = sorted(
-        path for path in SOURCE_DIR.rglob("*")
+        path
+        for path in SOURCE_DIR.rglob("*")
         if path.is_file() and path.suffix.lower() == ".pdf"
     )
 
@@ -50,10 +65,12 @@ def main():
         reader = csv.DictReader(file)
         old_fields = reader.fieldnames or []
 
-        missing = set(BASE_FIELDS) - set(old_fields)
+        status_fields = {"approval_status", "validation_status"}
+        missing = set(BASE_FIELDS) - status_fields - set(old_fields)
         if missing:
-            print("ERROR: Source register missing columns: " +
-                  ", ".join(sorted(missing)))
+            print(
+                "ERROR: Source register missing columns: " + ", ".join(sorted(missing))
+            )
             return 1
 
         existing_rows = list(reader)
@@ -65,6 +82,12 @@ def main():
             print(f"ERROR: Blank or duplicate document ID: {doc_id}")
             return 1
         existing[doc_id] = {field: row.get(field, "") or "" for field in FIELDS}
+        existing[doc_id]["approval_status"] = (
+            existing[doc_id]["approval_status"].strip() or "pending"
+        )
+        existing[doc_id]["validation_status"] = (
+            existing[doc_id]["validation_status"].strip() or "pending_review"
+        )
 
     used_ids = set(existing)
     next_number = 1
@@ -86,15 +109,19 @@ def main():
 
             matching = next(
                 (
-                    row for row in existing.values()
-                    if row.get("local_path", "").replace("\\", "/")
-                    == relative_path
+                    row
+                    for row in existing.values()
+                    if row.get("local_path", "").replace("\\", "/") == relative_path
                 ),
                 None,
             )
 
             if matching:
                 row = matching.copy()
+                old_digest = row.get("sha256", "").strip()
+                if old_digest != digest:
+                    row["approval_status"] = "pending"
+                    row["validation_status"] = "pending_review"
                 row["page_count"] = str(page_count)
                 row["file_size_bytes"] = str(path.stat().st_size)
                 row["sha256"] = digest
@@ -110,21 +137,22 @@ def main():
 
                 duplicate = next(
                     (
-                        old for old in existing.values()
+                        old
+                        for old in existing.values()
                         if old.get("sha256") == digest and digest
                     ),
                     None,
                 )
 
                 notes = (
-    f"Potential duplicate of {duplicate['document_id']}; "
-    "manual version review required."
-    if duplicate
-    else (
-        "Inventory generated; source and reuse rights "
-        "require verification."
-    )
-)
+                    f"Potential duplicate of {duplicate['document_id']}; "
+                    "manual version review required."
+                    if duplicate
+                    else (
+                        "Inventory generated; source and reuse rights "
+                        "require verification."
+                    )
+                )
 
                 row = {
                     "document_id": document_id,
@@ -143,6 +171,8 @@ def main():
                     "category": "",
                     "document_status": "Pending verification",
                     "version": "",
+                    "approval_status": "pending",
+                    "validation_status": "pending_review",
                     "page_count": str(page_count),
                     "file_size_bytes": str(path.stat().st_size),
                     "sha256": digest,
@@ -174,6 +204,8 @@ def main():
         temporary.replace(REGISTER)
 
     except OSError as error:
+        if temporary.exists():
+            temporary.unlink()
         print(f"ERROR: Could not update source register: {error}")
         return 1
 

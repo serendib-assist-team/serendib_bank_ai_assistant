@@ -126,9 +126,7 @@ def validate_answer_node(state: EvidenceValidationState) -> dict[str, Any]:
         if item.get("id") is not None and str(item.get("text", "")).strip()
     }
     citations_by_id = {
-        str(item["id"]): item
-        for item in citation_records
-        if item.get("id") is not None
+        str(item["id"]): item for item in citation_records if item.get("id") is not None
     }
 
     issues: list[ValidationIssue] = []
@@ -168,12 +166,9 @@ def validate_answer_node(state: EvidenceValidationState) -> dict[str, Any]:
         valid_citation = any(
             citation is not None
             and any(
-                _citation_matches_evidence(citation, item)
-                for item in cited_evidence
+                _citation_matches_evidence(citation, item) for item in cited_evidence
             )
-            for citation in (
-                citations_by_id.get(str(item)) for item in citation_ids
-            )
+            for citation in (citations_by_id.get(str(item)) for item in citation_ids)
         )
         if not valid_citation:
             _add_issue(
@@ -203,8 +198,7 @@ def validate_answer_node(state: EvidenceValidationState) -> dict[str, Any]:
                     _add_issue(
                         issues,
                         "invented_banking_value",
-                        "A numeric banking value is not present in its cited "
-                        "evidence.",
+                        "A numeric banking value is not present in its cited evidence.",
                         index,
                     )
 

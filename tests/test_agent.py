@@ -88,9 +88,7 @@ def test_graph_attempts_one_correction_then_validates_again():
             }
         ],
     }
-    graph = build_agent(
-        _services(generated=unsupported, corrected=_supported_answer())
-    )
+    graph = build_agent(_services(generated=unsupported, corrected=_supported_answer()))
 
     result = run_agent(graph, {"question": "What is the minimum balance?"})
 
@@ -169,8 +167,6 @@ def test_confirmed_complaint_is_recorded_with_synthetic_fields_only():
         },
     )
 
-    assert calls == [
-        {"category": "Service", "description": "Synthetic test complaint"}
-    ]
+    assert calls == [{"category": "Service", "description": "Synthetic test complaint"}]
     assert result["complaint_recorded"] is True
     assert result["complaint_result"]["record_id"] == "SYN-002"

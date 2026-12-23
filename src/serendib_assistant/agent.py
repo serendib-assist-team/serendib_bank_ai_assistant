@@ -173,9 +173,7 @@ def _execute_tools_node(services: AgentServices):
                         "complaint_confirmation_required": True,
                         "complaint_recorded": False,
                         "final_answer": CONFIRMATION_MESSAGE,
-                        "trace": trace + [
-                            {"event": "complaint_confirmation_required"}
-                        ],
+                        "trace": trace + [{"event": "complaint_confirmation_required"}],
                     }
 
                 payload = state.get("complaint_payload")
@@ -227,8 +225,7 @@ def _draft_answer_node(services: AgentServices):
             "answer": str(generated.get("answer", "")),
             "claims": _records(generated.get("claims")),
             "citations": (
-                _records(generated.get("citations"))
-                or _records(state.get("citations"))
+                _records(generated.get("citations")) or _records(state.get("citations"))
             ),
             "trace": _trace(state, "answer_drafted"),
         }
@@ -252,8 +249,7 @@ def _correct_answer_node(services: AgentServices):
             "answer": str(corrected.get("answer", "")),
             "claims": _records(corrected.get("claims")),
             "citations": (
-                _records(corrected.get("citations"))
-                or _records(state.get("citations"))
+                _records(corrected.get("citations")) or _records(state.get("citations"))
             ),
             "trace": _trace(state, "answer_correction_attempted"),
         }

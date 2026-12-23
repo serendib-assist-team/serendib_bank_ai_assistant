@@ -29,8 +29,12 @@ def _short(text: str, width: int = 70) -> str:
     return text if len(text) <= width else text[: width - 3] + "..."
 
 
-def show(retriever: HybridRetriever, question: str, search_filter: SearchFilter,
-         show_top: int = 5) -> None:
+def show(
+    retriever: HybridRetriever,
+    question: str,
+    search_filter: SearchFilter,
+    show_top: int = 5,
+) -> None:
     allowed = search_filter.allowed_ids(retriever.chunks)
     print(f"\nQuestion: {question}")
     if not search_filter.is_empty():
@@ -52,8 +56,10 @@ def show(retriever: HybridRetriever, question: str, search_filter: SearchFilter,
         chunk = result.chunk
         where = f"page {chunk.page}" if chunk.page else chunk.section or "-"
         rerank = "-" if result.rerank_score is None else f"{result.rerank_score:.3f}"
-        print(f"  {result.rank}. {chunk.chunk_id}  rerank={rerank}  "
-              f"bm25#{result.bm25_rank or '-'}  dense#{result.dense_rank or '-'}")
+        print(
+            f"  {result.rank}. {chunk.chunk_id}  rerank={rerank}  "
+            f"bm25#{result.bm25_rank or '-'}  dense#{result.dense_rank or '-'}"
+        )
         print(f"     {chunk.publisher} | {chunk.title} | {where}")
         print(f"     {_short(chunk.text)}")
 

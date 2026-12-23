@@ -38,8 +38,13 @@ class RetrievalSettings:
     dense_weight: float = 1.0
 
     def __post_init__(self) -> None:
-        for name in ("bm25_top_k", "dense_top_k", "fused_top_k", "final_top_k",
-                     "rrf_k"):
+        for name in (
+            "bm25_top_k",
+            "dense_top_k",
+            "fused_top_k",
+            "final_top_k",
+            "rrf_k",
+        ):
             if getattr(self, name) < 1:
                 raise ValueError(f"{name} must be 1 or more.")
         if self.final_top_k > self.fused_top_k:
