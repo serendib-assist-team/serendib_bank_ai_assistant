@@ -1,6 +1,5 @@
 """ARTHENA AI — Intelligent Banking Assistant Streamlit interface."""
 
-import html
 import re
 import sys
 from pathlib import Path
@@ -103,7 +102,8 @@ def inject_styles() -> None:
 
     st.markdown(
         """
-        <style>
+        
+<style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
         :root {
@@ -124,7 +124,11 @@ def inject_styles() -> None:
 
         .stApp {
             background:
-                radial-gradient(ellipse at 80% -10%, rgba(94,224,192,.10), transparent 45%),
+                radial-gradient(
+                    ellipse at 80% -10%,
+                    rgba(94,224,192,.10),
+                    transparent 45%
+                ),
                 var(--bg);
             color: var(--text);
         }
@@ -151,119 +155,242 @@ def inject_styles() -> None:
 
         /* Alerts stay readable in both Streamlit themes. */
         [data-testid="stAlertContainer"] {
-            background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px;
+            background: var(--panel-2);
+            border: 1px solid var(--line);
+            border-radius: 12px;
         }
         [data-testid="stAlertContainer"] * { color: var(--text); }
         [data-testid="stChatInput"] button { color: var(--mint); }
 
         /* Brand */
-        .arthena-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 1.2rem; }
-        .arthena-mark { width: 44px; height: 44px; flex: none; }
-        .arthena-name { font-size: 18px; font-weight: 800; letter-spacing: 1.5px; line-height: 1.3; }
+        .arthena-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 1.2rem;
+        }
+        .arthena-mark {
+            width: 44px;
+            height: 44px;
+            flex: none;
+        }
+        .arthena-name {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            line-height: 1.3;
+        }
         .arthena-tagline { font-size: 11px; color: var(--muted); }
 
         .side-label {
-            font-size: 11px; font-weight: 700; letter-spacing: 1.4px;
-            text-transform: uppercase; color: var(--muted); margin: 1rem 0 .2rem;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin: 1rem 0 .2rem;
         }
 
-        .sidebar-caption { font-size: 12px; color: var(--muted); line-height: 1.7; }
+        .sidebar-caption {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.7;
+        }
 
         /* Header */
         .topbar {
-            display: flex; align-items: center; justify-content: space-between;
-            flex-wrap: wrap; gap: 12px; padding-bottom: 16px;
-            border-bottom: 1px solid var(--line); margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--line);
+            margin-bottom: 8px;
         }
-        .topbar-title { font-size: 20px; font-weight: 700; letter-spacing: -.3px; }
+        .topbar-title {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -.3px;
+        }
         .topbar-sub { font-size: 13px; color: var(--muted); }
 
         .status-pill {
-            display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px;
-            border: 1px solid var(--line); background: var(--panel); border-radius: 30px;
-            font-size: 12px; font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border: 1px solid var(--line);
+            background: var(--panel);
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 600;
         }
-        .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); }
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--mint);
+        }
         .status-dot.offline { background: #f0a45d; }
 
         /* Welcome */
         .hero {
-            border: 1px solid var(--line); border-radius: 22px; padding: 34px 36px;
-            background: linear-gradient(125deg, #12352f 0%, #101c2e 62%, #101827 100%);
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            padding: 34px 36px;
+            background: linear-gradient(
+                125deg,
+                #12352f 0%,
+                #101c2e 62%,
+                #101827 100%
+            );
             margin: 10px 0 14px;
         }
         .hero-title {
-            font-size: clamp(30px, 4.4vw, 44px); line-height: 1.15;
-            letter-spacing: -1.2px; font-weight: 800; color: #f8fafc;
+            font-size: clamp(30px, 4.4vw, 44px);
+            line-height: 1.15;
+            letter-spacing: -1.2px;
+            font-weight: 800;
+            color: #f8fafc;
         }
         .hero-title span { color: var(--mint); }
         .hero-description {
-            color: #b6c4d6; font-size: 15px; line-height: 1.7; max-width: 560px; margin-top: 14px;
+            color: #b6c4d6;
+            font-size: 15px;
+            line-height: 1.7;
+            max-width: 560px;
+            margin-top: 14px;
         }
-        .section-label { font-size: 14px; font-weight: 700; margin: 6px 0 2px; }
+        .section-label {
+            font-size: 14px;
+            font-weight: 700;
+            margin: 6px 0 2px;
+        }
 
         /* Buttons */
         .stButton > button {
-            min-height: 42px; border-radius: 12px; border: 1px solid var(--line);
-            background: var(--panel-2); color: var(--text);
+            min-height: 42px;
+            border-radius: 12px;
+            border: 1px solid var(--line);
+            background: var(--panel-2);
+            color: var(--text);
             transition: border-color .2s ease, transform .2s ease;
         }
-        .stButton > button p { font-weight: 600; font-size: 14px; }
+        .stButton > button p {
+            font-weight: 600;
+            font-size: 14px;
+        }
         .stButton > button:hover,
         .stButton > button:focus-visible {
-            border-color: var(--mint); background: var(--panel-2); color: var(--text);
+            border-color: var(--mint);
+            background: var(--panel-2);
+            color: var(--text);
         }
         .stButton > button[data-testid="stBaseButton-primary"] {
-            background: var(--mint); border-color: var(--mint); color: #06231d;
+            background: var(--mint);
+            border-color: var(--mint);
+            color: #06231d;
         }
-        .stButton > button[data-testid="stBaseButton-primary"]:hover { background: #82ead0; }
-        .stButton > button[data-testid="stBaseButton-primary"] p { color: #06231d; }
+        .stButton > button[data-testid="stBaseButton-primary"]:hover {
+            background: #82ead0;
+        }
+        .stButton > button[data-testid="stBaseButton-primary"] p {
+            color: #06231d;
+        }
 
         /* Suggestion cards */
         [class*="st-key-suggestion_"] button {
-            min-height: 98px; justify-content: flex-start; text-align: left;
-            padding: 18px 20px; background: var(--panel); border-radius: 16px;
+            min-height: 98px;
+            justify-content: flex-start;
+            text-align: left;
+            padding: 18px 20px;
+            background: var(--panel);
+            border-radius: 16px;
         }
-        [class*="st-key-suggestion_"] button > div { justify-content: flex-start; gap: 14px; }
-        [class*="st-key-suggestion_"] button > div > span:first-child { margin-right: 10px; }
+        [class*="st-key-suggestion_"] button > div {
+            justify-content: flex-start;
+            gap: 14px;
+        }
+        [class*="st-key-suggestion_"] button > div > span:first-child {
+            margin-right: 10px;
+        }
         [class*="st-key-suggestion_"] button [data-testid="stIconMaterial"] {
-            color: var(--mint); font-size: 26px;
+            color: var(--mint);
+            font-size: 26px;
         }
-        [class*="st-key-suggestion_"] button p { font-weight: 400; color: var(--muted); font-size: 13px; }
+        [class*="st-key-suggestion_"] button p {
+            font-weight: 400;
+            color: var(--muted);
+            font-size: 13px;
+        }
         [class*="st-key-suggestion_"] button strong {
-            display: block; color: var(--text); font-size: 15px; margin-bottom: 3px;
+            display: block;
+            color: var(--text);
+            font-size: 15px;
+            margin-bottom: 3px;
         }
-        [class*="st-key-suggestion_"] button:hover { transform: translateY(-2px); background: var(--panel-2); }
+        [class*="st-key-suggestion_"] button:hover {
+            transform: translateY(-2px);
+            background: var(--panel-2);
+        }
 
         /* Chat */
         [data-testid="stChatMessage"] {
-            background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
-            padding: 1rem 1.1rem; gap: .85rem; animation: messageIn .3s ease both;
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 1rem 1.1rem;
+            gap: .85rem;
+            animation: messageIn .3s ease both;
         }
-        [data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) {
-            background: rgba(94,224,192,.08); border-color: rgba(94,224,192,.25);
+        [data-testid="stChatMessage"]:has(
+            [aria-label="Chat message from user"]
+        ) {
+            background: rgba(94,224,192,.08);
+            border-color: rgba(94,224,192,.25);
         }
 
         [data-testid="stBottom"], [data-testid="stBottom"] > div,
         [data-testid="stBottomBlockContainer"] { background: var(--bg); }
-        [data-testid="stBottomBlockContainer"] { max-width: 980px; padding-bottom: 1.4rem; }
+        [data-testid="stBottomBlockContainer"] {
+            max-width: 980px;
+            padding-bottom: 1.4rem;
+        }
 
         [data-testid="stChatInput"] > div {
-            background: var(--panel-2); border: 1px solid var(--line); border-radius: 16px;
+            background: var(--panel-2);
+            border: 1px solid var(--line);
+            border-radius: 16px;
         }
-        [data-testid="stChatInput"] > div:focus-within { border-color: var(--mint); }
+        [data-testid="stChatInput"] > div:focus-within {
+            border-color: var(--mint);
+        }
         [data-testid="stChatInput"] div { background-color: transparent; }
-        [data-testid="stChatInput"] textarea { color: var(--text); caret-color: var(--mint); }
-        [data-testid="stChatInput"] textarea::placeholder { color: var(--muted); }
+        [data-testid="stChatInput"] textarea {
+            color: var(--text);
+            caret-color: var(--mint);
+        }
+        [data-testid="stChatInput"] textarea::placeholder {
+            color: var(--muted);
+        }
 
         [data-testid="stExpander"] details {
-            border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--bg);
         }
         [data-testid="stExpander"] summary,
-        [data-testid="stExpander"] summary:hover { color: var(--text); background: transparent; }
+        [data-testid="stExpander"] summary:hover {
+            color: var(--text);
+            background: transparent;
+        }
 
         .footer-note {
-            text-align: center; color: var(--muted); font-size: 11px; margin-top: 28px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 11px;
+            margin-top: 28px;
         }
 
         @keyframes messageIn {
@@ -276,11 +403,14 @@ def inject_styles() -> None:
         }
 
         @media (max-width: 700px) {
-            [data-testid="stMainBlockContainer"] { padding: 3.5rem 1rem 8rem; }
+            [data-testid="stMainBlockContainer"] {
+                padding: 3.5rem 1rem 8rem;
+            }
             .hero { padding: 24px 20px; }
             [data-testid="stChatMessage"] { padding: .8rem; }
         }
-        </style>
+</style>
+
         """,
         unsafe_allow_html=True,
     )
