@@ -227,6 +227,16 @@ The first run may download embedding and reranking models from Hugging Face, so 
 
 4. Open the address printed by Streamlit, normally `http://localhost:8501`.
 
+### SENORA AI interface (Gradio)
+
+`ui/gradio_app.py` is the SENORA AI page. It uses the same FastAPI endpoints as the Streamlit page. With the backend running, start it from the repository root:
+
+```bash
+python ui/gradio_app.py
+```
+
+Open `http://127.0.0.1:7860`. Set `API_BASE_URL` if the backend is not on port 8000. Conversation history lasts until the page is reloaded.
+
 ### Backend endpoints
 
 - `GET /health` — checks whether the API process is responding.
