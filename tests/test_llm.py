@@ -124,3 +124,43 @@ def test_other_errors_are_not_tried_again():
     with pytest.raises(RuntimeError):
         invoke_with_one_retry(model, [])
     assert model.calls == 1
+
+
+class RejectedModel:
+    """Groq's 400 reply, as seen on 1 Jan 2027."""
+
+    def __init__(self, generation):
+        self.calls = 0
+        self.error = ValueError("Error code: 400 - {'code': 'tool_use_failed'}")
+        self.error.body = {"error": {"failed_generation": generation}}
+
+    def invoke(self, messages):
+        self.calls += 1
+        raise self.error
+
+
+def test_rejected_tool_call_is_recovered():
+    model = RejectedModel(
+        '{"name": "tool_selection", "arguments": {"tools":["document_search"]}}'
+    )
+
+    result = invoke_with_one_retry(model, [], ToolSelection)
+
+    assert result.tools == ["document_search"]
+    assert model.calls == 1
+
+
+@pytest.mark.parametrize(
+    "generation",
+    [
+        "not json",
+        '{"name": "x", "arguments": {"tools": ["delete_everything"]}}',
+        '{"name": "x", "arguments": {"other": 1}}',
+    ],
+)
+def test_unusable_rejected_output_still_fails(generation):
+    model = RejectedModel(generation)
+
+    with pytest.raises(ValueError):
+        invoke_with_one_retry(model, [], ToolSelection)
+    assert model.calls == 2

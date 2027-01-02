@@ -162,7 +162,7 @@ button:focus-visible, summary:focus-visible { outline: 3px solid var(--cyan) !im
 }
 
 /* Fixes on top of Gradio's own component styles */
-#senora-history, #senora-history fieldset, #senora-history .wrap { background: transparent !important; }
+#senora-sidebar .form, #senora-history, #senora-history .wrap { background: transparent !important; border: 0 !important; box-shadow: none !important; }
 #senora-history [data-testid="block-info"] { color: #9fb3d9 !important; }
 #senora-sidebar .toggle-button { background: #fff !important; box-shadow: 0 2px 8px rgba(6, 18, 43, .25); }
 #senora-sidebar .toggle-button span { border-color: var(--blue) !important; }
