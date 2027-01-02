@@ -1,3 +1,5 @@
+import pytest
+
 from serendib_assistant.validation import REFUSAL_MESSAGE, validate_answer_node
 
 
@@ -108,3 +110,15 @@ def test_number_formatting_is_normalised():
     result = validate_answer_node(state)
     assert result["validation_passed"] is True
     assert result["penalty_score"] == 0
+
+
+@pytest.mark.parametrize(
+    "claim_date, passes",
+    [("31\u201112\u20112026", True), ("31/12/2026", True), ("30-12-2026", False)],
+)
+def test_a_date_matches_however_it_is_punctuated(claim_date, passes):
+    state = valid_state()
+    state["claims"][0]["text"] = f"The joining fee is waived until {claim_date}."
+    state["evidence"][0]["text"] = "1,500 *Joining fee waived until 31.12.2026"
+
+    assert validate_answer_node(state)["validation_passed"] is passes

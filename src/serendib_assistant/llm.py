@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 from collections.abc import Callable
+from datetime import date
 from typing import Any, Literal
 
 from dotenv import load_dotenv
@@ -99,14 +100,56 @@ FORMAT_ERRORS = (
 )
 
 
-def invoke_with_one_retry(model: Any, messages: list[Any]) -> Any:
-    """Call the model; on a format error only, call it one more time."""
+def _rejected_output(exc: Exception, schema: type[BaseModel]) -> Any | None:
+    """Return the usable answer inside a rejected Groq reply, or None.
+
+    Groq sometimes returns 400 although the model produced the right data, as a
+    tool call. The data is then in the error's "failed_generation" field. It is
+    checked against the schema here and by the usual validation afterwards.
+    """
+    body = getattr(exc, "body", None)
     try:
-        return model.invoke(messages)
-    except Exception as exc:
-        if not any(text in str(exc) for text in FORMAT_ERRORS):
-            raise
-        return model.invoke(messages)
+        data = json.loads(body["error"]["failed_generation"])
+        if isinstance(data.get("arguments"), str):
+            data = json.loads(data["arguments"])
+        elif "arguments" in data:
+            data = data["arguments"]
+        # Both schemas have defaults, so insist on the main field.
+        if next(iter(schema.model_fields)) not in data:
+            return None
+        return schema.model_validate(data)
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return None
+
+
+def invoke_with_one_retry(
+    model: Any,
+    messages: list[Any],
+    schema: type[BaseModel] | None = None,
+) -> Any:
+    """Call the model; on a format error only, recover or call one more time."""
+    for attempt in (1, 2):
+        try:
+            return model.invoke(messages)
+        except Exception as exc:
+            if not any(text in str(exc) for text in FORMAT_ERRORS):
+                raise
+            if schema is not None:
+                recovered = _rejected_output(exc, schema)
+                if recovered is not None:
+                    return recovered
+            if attempt == 2:
+                raise
+
+
+def _date_rule() -> str:
+    """Stop an expired waiver being reported as a current free service."""
+    return (
+        f" Today is {date.today():%d.%m.%Y}; do not mention today's date. When "
+        "a fee has a temporary waiver, state the normal amount and the date the "
+        "waiver ends, and say if it has already ended. Never call such a fee "
+        "free without that."
+    )
 
 
 def create_groq_services(
@@ -138,6 +181,10 @@ def create_groq_services(
             model=resolved_model,
             api_key=resolved_key,
             temperature=0,
+            # Groq stops gpt-oss at 1024 tokens by default, reasoning included,
+            # which can cut a long answer off and break its JSON.
+            reasoning_effort="low",
+            max_tokens=2048,
         )
 
     tool_selector = chat_model.with_structured_output(
@@ -162,7 +209,8 @@ def create_groq_services(
         )
         raw = invoke_with_one_retry(
             tool_selector,
-            [("system", prompt), ("human", question)]
+            [("system", prompt), ("human", question)],
+            ToolSelection,
         )
         return _model_dump(ToolSelection, raw)["tools"]
 
@@ -187,7 +235,7 @@ def create_groq_services(
             "metadata. If the supplied material does not answer the question, "
             "return exactly 'I could not find this in the documents' and an "
             "empty claims list."
-        )
+        ) + _date_rule()
         context = {
             "question": question,
             "evidence": evidence,
@@ -199,7 +247,8 @@ def create_groq_services(
             [
                 ("system", system),
                 ("human", json.dumps(context, ensure_ascii=False, default=str)),
-            ]
+            ],
+            StructuredAnswer,
         )
         return _clean_answer(raw, evidence=evidence, citations=citations)
 
@@ -223,7 +272,7 @@ def create_groq_services(
             "evidence_ids. If the material cannot support a corrected answer, "
             "return exactly 'I could not find this in the documents' and an "
             "empty claims list."
-        )
+        ) + _date_rule()
         context = {
             "previous_answer": answer,
             "validation_feedback": validation_feedback,
@@ -236,7 +285,8 @@ def create_groq_services(
             [
                 ("system", system),
                 ("human", json.dumps(context, ensure_ascii=False, default=str)),
-            ]
+            ],
+            StructuredAnswer,
         )
         return _clean_answer(raw, evidence=evidence, citations=citations)
 

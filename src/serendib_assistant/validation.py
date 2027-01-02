@@ -49,6 +49,12 @@ _NUMBER = re.compile(
 )
 
 
+# Day-month-year with ".", "/" or any hyphen, such as 31.12.2026 or 31-12-2026.
+_DATE = re.compile(
+    r"(?<![\d.,])(\d{1,2})([./\-\u2010-\u2015\u2212])(\d{1,2})\2(\d{4})(?!\d)"
+)
+
+
 def _records(value: Any) -> list[dict[str, Any]]:
     if not isinstance(value, list):
         return []
@@ -63,7 +69,13 @@ def _normalise_number(value: str) -> str:
 
 
 def _numbers(text: str) -> set[str]:
-    return {_normalise_number(match) for match in _NUMBER.findall(text)}
+    # A date is one value, however it is punctuated. A different date still fails.
+    dates = {
+        f"date:{year}-{int(month):02}-{int(day):02}"
+        for day, _, month, year in _DATE.findall(text)
+    }
+    rest = _DATE.sub(" ", text)
+    return dates | {_normalise_number(match) for match in _NUMBER.findall(rest)}
 
 
 def _add_issue(
